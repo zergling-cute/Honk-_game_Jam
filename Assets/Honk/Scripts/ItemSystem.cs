@@ -7,7 +7,7 @@ namespace Honk
     /// 방해 아이템 3종(투망, 확성기, 옥수수)의 보유 수, 선택, 재사용 대기, 발사를 처리한다.
     /// 투망: 같은 레인일 때만 명중, 거위 감속.
     /// 확성기: 레인 상관없이 즉시 명중, 거위 멈칫. 재사용 대기가 길다.
-    /// 옥수수: 농부가 있는 레인으로 던지면 거위가 그 레인으로 끌려와 멈춰 먹는다.
+    /// 옥수수: 던지면 거위가 농부 쪽으로 한 레인만 끌려와 멈춰 먹는다.
     /// </summary>
     public class ItemSystem : MonoBehaviour
     {
@@ -29,6 +29,9 @@ namespace Honk
         public event Action OnShout;
         public event Action<ItemType> OnHit;
         public event Action OnMiss;
+        public event Action<ItemType> OnUsed;
+        /// <summary>재사용 대기 중인 아이템을 누른 경우.</summary>
+        public event Action<ItemType> OnBlocked;
         Mesh castNet;
         Material cord, rim;
 
@@ -183,9 +186,14 @@ namespace Honk
 
         public void UseSlot(int index)
         {
-            if (!game.IsPlaying || Locked || index < 0 || index >= charges.Length) return;
-            if (charges[index] <= 0 || Time.time < readyAt[index]) return;
+            if (!game.IsPlaying || index < 0 || index >= charges.Length) return;
             var type = (ItemType)index;
+            if (Locked || Time.time < readyAt[index])
+            {
+                OnBlocked?.Invoke(type);
+                return;
+            }
+            if (charges[index] <= 0) return;
             if (type != ItemType.Megaphone && !Launch(type)) return;
 
             charges[index]--;
@@ -195,6 +203,7 @@ namespace Honk
                 ApplyHit(type, farmer.Lane);
                 OnShout?.Invoke();
             }
+            OnUsed?.Invoke(type);
             OnChanged?.Invoke();
         }
 
@@ -205,11 +214,12 @@ namespace Honk
             if (!projectile) return false;
             flying = projectile;
             int lane = farmer.Lane;
-            float x = HonkLanes.X(lane, config.laneWidth);
             projectile.unfoldNet = net;
             projectile.art = ItemArt.Attach(projectile.transform, type, net ? 2.6f : 1.4f);
             projectile.Launch(farmer.transform.position + new Vector3(0f, 1.6f, 0.5f),
-                () => new Vector3(x, net ? 0.12f : 0.2f, goose.transform.position.z + (net ? 0f : 1.5f)),
+                // 옥수수는 거위가 실제로 끌려갈 차선(농부 쪽 한 칸)에 떨어진다.
+                () => new Vector3(HonkLanes.X(net ? lane : goose.CornLane(lane), config.laneWidth),
+                    net ? 0.12f : 0.2f, goose.transform.position.z + (net ? 0f : 1.5f)),
                 config.projectileFlightTime, config.projectileArc + (net ? 0f : 1f),
                 () =>
                 {

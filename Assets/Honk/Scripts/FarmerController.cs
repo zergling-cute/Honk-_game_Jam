@@ -25,6 +25,12 @@ namespace Honk
         float jumpT = -1f;
         float stumbleUntil;
         float slowUntil;
+        FarmerModel model;
+
+        void Awake()
+        {
+            if (visual) model = FarmerModel.Attach(visual);
+        }
 
         void OnEnable()
         {
@@ -71,7 +77,11 @@ namespace Honk
 
         void Update()
         {
-            if (game.Frozen) return;
+            if (game.Frozen)
+            {
+                if (model) model.SetRunSpeed(0f);
+                return;
+            }
             float dt = Time.deltaTime;
 
             float speed = 0f;
@@ -97,6 +107,7 @@ namespace Honk
             p.y = y;
             transform.position = p;
 
+            if (model) model.SetRunSpeed(IsStumbling ? 0f : speed / config.farmerSpeed);
             AnimateVisual(dt);
         }
 
@@ -117,7 +128,7 @@ namespace Honk
             {
                 targetRot = Quaternion.Euler(-35f, 0f, 25f);
             }
-            else if (CurrentSpeed > 0f && !IsJumping)
+            else if (!model && CurrentSpeed > 0f && !IsJumping)
             {
                 targetPos.y = Mathf.Abs(Mathf.Sin(Time.time * 14f)) * 0.12f;
                 targetRot = Quaternion.Euler(8f, 0f, Mathf.Sin(Time.time * 7f) * 4f);

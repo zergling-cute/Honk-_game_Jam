@@ -20,11 +20,11 @@ MonoBehaviour:
   stumbleTime: 0.7
   slowZoneMultiplier: 0.6
   slowZoneTime: 1
-  gooseSpeed: 11.8
+  gooseSpeed: 11.9
   gooseSpeedRamp: 0.03
-  breakawayDelay: 6
-  breakawayLead: 4.5
-  sprintInterval: 6
+  breakawayDelay: 5
+  breakawayLead: 5.5
+  sprintInterval: 2
   sprintChance: 1
   sprintDuration: 1.35
   sprintLead: 10
@@ -37,14 +37,17 @@ MonoBehaviour:
   gooseDropInterval: 6
   gooseVisualOffset: 1
   startDistance: 30
-  escapeDistance: 60
+  escapeDistance: 75
+  dodgeDistance: 8
+  dodgeInterval: 0.6
+  dodgeChance: 0.6
   dangerDistance: 10
   parTime: 60
   itemHitLockTime: 3
   netSpeedMultiplier: 0.5
   netDuration: 3
   netCooldown: 1
-  megaphoneStunTime: 1.5
+  megaphoneStunTime: 0.75
   megaphoneCooldown: 6
   cornEatTime: 0.6
   cornLureTime: 2.5
@@ -57,9 +60,9 @@ MonoBehaviour:
   spawnAhead: 130
   despawnBehind: 20
   safeStartLength: 35
-  rowSpacingMin: 7
-  rowSpacingMax: 10
-  obstacleChance: 0.62
+  rowSpacingMin: 8
+  rowSpacingMax: 11
+  obstacleChance: 0.52
   pickupChance: 0.22
   jumpWeight: 0.45
   blockWeight: 0.35

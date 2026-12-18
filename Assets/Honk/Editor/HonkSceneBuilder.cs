@@ -73,7 +73,7 @@ namespace Honk.EditorTools
             rb.isKinematic = true;
             rb.useGravity = false;
             var farmer = farmerGO.AddComponent<FarmerController>();
-            var farmerVisual = BuildFarmerVisual(farmerGO.transform, m);
+            var farmerVisual = BuildFarmerVisual(farmerGO.transform);
 
             // 거위
             var gooseGO = new GameObject("Goose");
@@ -155,20 +155,10 @@ namespace Honk.EditorTools
 
         // ---------------------------------------------------------------- 캐릭터
 
-        static Transform BuildFarmerVisual(Transform root, Palette m)
+        static Transform BuildFarmerVisual(Transform root)
         {
-            var v = NewChild("Visual", root);
-            Prim(PrimitiveType.Capsule, "Body", v, new Vector3(0f, 0.85f, 0f), new Vector3(0.8f, 0.75f, 0.6f), m.Overalls);
-            Prim(PrimitiveType.Cube, "Shirt", v, new Vector3(0f, 1.3f, 0f), new Vector3(0.82f, 0.32f, 0.62f), m.Shirt);
-            Prim(PrimitiveType.Capsule, "ArmL", v, new Vector3(-0.5f, 1.15f, 0f), new Vector3(0.22f, 0.35f, 0.22f), m.Shirt);
-            Prim(PrimitiveType.Capsule, "ArmR", v, new Vector3(0.5f, 1.15f, 0f), new Vector3(0.22f, 0.35f, 0.22f), m.Shirt);
-            Prim(PrimitiveType.Cube, "BootL", v, new Vector3(-0.18f, 0.08f, 0.05f), new Vector3(0.25f, 0.16f, 0.4f), m.Boot);
-            Prim(PrimitiveType.Cube, "BootR", v, new Vector3(0.18f, 0.08f, 0.05f), new Vector3(0.25f, 0.16f, 0.4f), m.Boot);
-            Prim(PrimitiveType.Sphere, "Head", v, new Vector3(0f, 1.85f, 0f), Vector3.one * 0.55f, m.Skin);
-            Prim(PrimitiveType.Cylinder, "HatBrim", v, new Vector3(0f, 2.08f, 0f), new Vector3(1.1f, 0.03f, 1.1f), m.Straw);
-            Prim(PrimitiveType.Cylinder, "HatTop", v, new Vector3(0f, 2.2f, 0f), new Vector3(0.55f, 0.12f, 0.55f), m.Straw);
-            Prim(PrimitiveType.Cube, "NetBasket", v, new Vector3(0f, 1.15f, -0.42f), new Vector3(0.6f, 0.6f, 0.3f), m.Wood);
-            return v;
+            // 농부 몸은 실행 시 FarmerModel이 Resources/Farmer 모델로 붙인다.
+            return NewChild("Visual", root);
         }
 
         static Transform BuildGooseVisual(Transform root, Palette m, out GameObject netVisual, out Transform stunVisual)
@@ -362,11 +352,6 @@ namespace Honk.EditorTools
         /// <summary>프로토타입용 단색 머티리얼 모음. URP 프로젝트면 URP/Lit, 아니면 Standard 셰이더를 쓴다.</summary>
         class Palette
         {
-            public readonly Material Overalls = Make("Overalls", new Color32(58, 98, 168, 255));
-            public readonly Material Shirt = Make("Shirt", new Color32(206, 72, 60, 255));
-            public readonly Material Skin = Make("Skin", new Color32(241, 201, 160, 255));
-            public readonly Material Straw = Make("Straw", new Color32(232, 196, 92, 255));
-            public readonly Material Boot = Make("Boot", new Color32(70, 52, 40, 255));
             public readonly Material Wood = Make("Wood", new Color32(138, 96, 56, 255));
             public readonly Material White = Make("GooseWhite", new Color32(250, 250, 246, 255));
             public readonly Material WhiteShade = Make("GooseWing", new Color32(222, 224, 220, 255));

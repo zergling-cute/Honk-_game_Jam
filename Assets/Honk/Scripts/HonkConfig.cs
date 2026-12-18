@@ -57,6 +57,13 @@ namespace Honk
         [Header("추격 거리")]
         public float startDistance = 30f;
         public float escapeDistance = 60f;
+        [Header("거위 회피")]
+        [Tooltip("추격 거리가 이 이하이고 농부와 같은 차선이면 옆 차선으로 피한다.")]
+        [Min(0f)] public float dodgeDistance = 8f;
+        [Tooltip("회피할지 다시 정하는 간격(초)")]
+        [Min(0.1f)] public float dodgeInterval = 0.6f;
+        [Tooltip("간격마다 실제로 피할 확률. 0이면 끈다.")]
+        [Range(0f, 1f)] public float dodgeChance = 0.6f;
         public float dangerDistance = 10f;
         [Tooltip("이 시간 안에 잡으면 별 하나 추가(초)")]
         public float parTime = 60f;
@@ -71,7 +78,7 @@ namespace Honk
         public float netCooldown = 1f;
 
         [Header("확성기")]
-        public float megaphoneStunTime = 1.5f;
+        public float megaphoneStunTime = 0.75f;
         public float megaphoneCooldown = 6f;
 
         [Header("옥수수")]

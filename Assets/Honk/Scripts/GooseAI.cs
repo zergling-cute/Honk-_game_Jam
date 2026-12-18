@@ -39,6 +39,7 @@ namespace Honk
         float eatUntil;
         float lureUntil;
         float nextLaneChange;
+        float nextDodge;
         float nextDrop;
         float xVelocity;
         float hopT = -1f;
@@ -61,6 +62,7 @@ namespace Honk
             CurrentSpeed = 0f;
             nextLaneChange = Time.time + config.gooseLaneChangeInterval;
             nextDrop = Time.time + config.gooseDropInterval;
+            nextDodge = 0f;
 
             Vector3 p = transform.position;
             p.x = HonkLanes.X(Lane, config.laneWidth);
@@ -99,10 +101,14 @@ namespace Honk
             stunUntil = Mathf.Max(stunUntil, Time.time + config.megaphoneStunTime);
         }
 
-        public void ApplyCorn(int lane)
+        /// <summary>옥수수가 거위를 끌어오는 차선. toward 쪽으로 한 칸만 움직인다.</summary>
+        public int CornLane(int toward) =>
+            Mathf.Clamp(Lane + System.Math.Sign(toward - Lane), 0, HonkLanes.Count - 1);
+
+        public void ApplyCorn(int toward)
         {
             InterruptSprint();
-            Lane = Mathf.Clamp(lane, 0, HonkLanes.Count - 1);
+            Lane = CornLane(toward);
             lureUntil = Time.time + config.cornLureTime;
             eatUntil = Time.time + config.laneChangeTime + config.cornEatTime;
         }
@@ -171,6 +177,7 @@ namespace Honk
             if (ahead && ahead.kind == ObstacleKind.Jump && hopT < 0f &&
                 ahead.Z - z < config.gooseHopTrigger && !IsEating)
                 hopT = 0f;
+            if (now >= lureUntil) Dodge(now);
             if (now < lureUntil || (ahead && ahead.kind == ObstacleKind.Block)) return;
 
             if (now >= nextLaneChange)
@@ -179,7 +186,8 @@ namespace Honk
                 int dir = Lane == 0 ? 1 : Lane == HonkLanes.Count - 1 ? -1 : (Random.value < 0.5f ? -1 : 1);
                 int candidate = Lane + dir;
                 var adjacent = track.FindAt(candidate, z, CartJumpRange, true);
-                if (!adjacent || adjacent.kind != ObstacleKind.Block) Lane = candidate;
+                bool intoFarmer = Cornered && candidate == game.farmer.Lane;
+                if (!intoFarmer && (!adjacent || adjacent.kind != ObstacleKind.Block)) Lane = candidate;
             }
 
             if (now >= nextDrop)
@@ -188,6 +196,29 @@ namespace Honk
                 track.SpawnFeatherPile(Lane, z - 1.5f);
                 game.Notify("거위가 깃털을 흘렸다!");
             }
+        }
+
+        bool Cornered => game.Distance <= config.dodgeDistance;
+
+        // 잡힐 만큼 가까워졌는데 농부가 같은 차선이면 확률적으로 양옆 차선으로 피한다.
+        // 투망·옥수수에 걸린 동안은 잡을 기회로 남긴다.
+        void Dodge(float now)
+        {
+            if (!Cornered || IsSlowed || IsEating || Lane != game.farmer.Lane || now < nextDodge) return;
+            nextDodge = now + config.dodgeInterval;
+            if (config.dodgeChance <= 0f || Random.value > config.dodgeChance) return;
+            int side = Random.value < 0.5f ? -1 : 1;
+            if (!TryMove(side)) TryMove(-side);
+        }
+
+        bool TryMove(int direction)
+        {
+            int candidate = Lane + direction;
+            if (candidate < 0 || candidate >= HonkLanes.Count) return false;
+            var cart = track.FindAt(candidate, transform.position.z, CartJumpRange, true);
+            if (cart && cart.kind == ObstacleKind.Block) return false;
+            Lane = candidate;
+            return true;
         }
 
         void UpdateVisuals(float dt)

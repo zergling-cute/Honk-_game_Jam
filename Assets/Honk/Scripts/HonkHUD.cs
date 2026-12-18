@@ -59,6 +59,12 @@ namespace Honk
         CanvasGroup loadingFade;
         RectTransform catchArrow;
         RectTransform sprintBar, sprintFill;
+        const float ItemPopupTime = 0.9f;
+        CanvasGroup itemPopup;
+        Image popupItem, popupMark;
+        Sprite[] popupItems;
+        Sprite popupHourglass, popupCross;
+        float popupStart = -10f;
         float catchArrowShown;
         RectTransform loadingStage, loadingFill, loadingFarmer, loadingGoose;
         RectTransform settingsArt, settingsContent;
@@ -109,6 +115,8 @@ namespace Honk
                 items.OnShout += StartShout;
                 items.OnHit += StartImpact;
                 items.OnMiss += StartTaunt;
+            items.OnUsed += ShowItemUsed;
+            items.OnBlocked += ShowItemBlocked;
             }
         }
 
@@ -129,6 +137,8 @@ namespace Honk
                 items.OnShout -= StartShout;
                 items.OnHit -= StartImpact;
                 items.OnMiss -= StartTaunt;
+            items.OnUsed -= ShowItemUsed;
+            items.OnBlocked -= ShowItemBlocked;
             }
         }
 
@@ -282,6 +292,68 @@ namespace Honk
             return Sprite.Create(tex, new Rect(0, 0, Size, Size), Vector2.one * 0.5f, 100f, 0, SpriteMeshType.FullRect);
         }
 
+        // 화면 가운데에 잠깐 뜨는 [아이템 + 모래시계] 또는 [아이템 + X].
+        void BuildItemPopup()
+        {
+            popupItems = new Sprite[3];
+            for (int i = 0; i < popupItems.Length; i++) popupItems[i] = PopupSprite(((ItemType)i).ToString());
+            popupHourglass = PopupSprite("Hourglass");
+            popupCross = PopupSprite("X");
+            var root = NewRect("ItemPopup", safeArea);
+            Place(root, new Vector2(0.5f, 0.52f), Vector2.one * 0.5f, Vector2.zero, new Vector2(340f, 170f));
+            itemPopup = root.gameObject.AddComponent<CanvasGroup>();
+            itemPopup.blocksRaycasts = false;
+            popupItem = PopupImage(root, "Item", -82f);
+            popupMark = PopupImage(root, "Mark", 82f);
+            root.gameObject.SetActive(false);
+        }
+
+        static Sprite PopupSprite(string name)
+        {
+            var texture = Resources.Load<Texture2D>("ItemUse/" + name);
+            return texture ? Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                Vector2.one * 0.5f, 100f, 0, SpriteMeshType.FullRect) : null;
+        }
+
+        Image PopupImage(RectTransform parent, string name, float x)
+        {
+            var rect = NewRect(name, parent);
+            Place(rect, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(x, 0f), Vector2.one * 170f);
+            var image = AddImage(rect, Color.white, null, false);
+            image.raycastTarget = false;
+            image.preserveAspect = true;
+            return image;
+        }
+
+        void ShowItemUsed(ItemType type) => ShowItemPopup(type, popupHourglass);
+
+        void ShowItemBlocked(ItemType type) => ShowItemPopup(type, popupCross);
+
+        void ShowItemPopup(ItemType type, Sprite mark)
+        {
+            popupItem.sprite = popupItems[(int)type];
+            popupMark.sprite = mark;
+            popupStart = Time.time;
+            UpdateItemPopup();
+        }
+
+        void UpdateItemPopup()
+        {
+            float t = Time.time - popupStart;
+            bool show = game.State == GameState.Playing && t < ItemPopupTime;
+            itemPopup.gameObject.SetActive(show);
+            if (!show) return;
+            // 톡 튀어나와 잠깐 머문 뒤 사라진다.
+            float pop = Mathf.Clamp01(t / 0.15f);
+            itemPopup.transform.localScale = Vector3.one * (Mathf.Lerp(0.6f, 1f, pop) + 0.15f * Mathf.Sin(pop * Mathf.PI));
+            itemPopup.alpha = Mathf.Clamp01((ItemPopupTime - t) / 0.2f);
+            // 모래시계는 갸웃거리고, X는 좌우로 흔든다.
+            var mark = popupMark.rectTransform;
+            bool cross = popupMark.sprite == popupCross;
+            mark.localRotation = Quaternion.Euler(0f, 0f, cross ? 0f : Mathf.Sin(t * 12f) * 12f);
+            mark.anchoredPosition = new Vector2(82f + (cross ? Mathf.Sin(t * 45f) * 10f * Mathf.Clamp01(1f - t / 0.35f) : 0f), 0f);
+        }
+
         void BuildSprintBar()
         {
             sprintBar = NewRect("SprintBar", safeArea);
@@ -408,6 +480,7 @@ namespace Honk
             BuildSprint();
             BuildFeedback();
             BuildSprintBar();
+            BuildItemPopup();
             BuildCatchArrow();
             farmer.anchorMin = farmer.anchorMax = goose.anchorMin = goose.anchorMax = new Vector2(0f, 0.5f);
 
@@ -1147,6 +1220,7 @@ namespace Honk
             UpdateMishap();
             UpdateGooseReaction();
             UpdateSprintBar();
+            UpdateItemPopup();
             UpdateCatchArrow();
             if (shout.gameObject.activeSelf)
             {

@@ -34,7 +34,11 @@ namespace Honk
         void Awake()
         {
             for (int i = 0; i < laneOrder.Length; i++) laneOrder[i] = i;
-            if (groundChunk) LayoutGround(groundChunk.transform, config.laneWidth);
+            if (groundChunk)
+            {
+                LayoutGround(groundChunk.transform, config.laneWidth);
+                StyleGround(groundChunk.transform);
+            }
             if (mudPuddle && mudPuddle.visual) StyleMud(mudPuddle.visual.Find("Mud"));
             if (cart && cart.visual) StyleCart(cart.visual);
             spawnRoot = new GameObject("Spawned Track").transform;
@@ -127,6 +131,34 @@ namespace Honk
             visual.gameObject.AddComponent<MeshRenderer>().sharedMaterials = wagonMaterials;
         }
 
+        // 바닥 그림(Resources/Ground, 9:16). 그림 한 장이 길 조각 하나의 길이를 덮는다.
+        Material sand;
+        Material[] meadows;
+
+        void StyleGround(Transform ground)
+        {
+            float tileWidth = config.chunkLength * 9f / 16f;
+            sand = TiledMaterial(ground.Find("Path"), "Sand", tileWidth);
+            if (sand) ground.Find("Path").GetComponent<MeshRenderer>().sharedMaterial = sand;
+            var grass = ground.Find("Grass");
+            var first = TiledMaterial(grass, "Grass1", tileWidth);
+            var second = TiledMaterial(grass, "Grass2", tileWidth);
+            if (first && second) meadows = new[] { first, second };
+        }
+
+        static Material TiledMaterial(Transform surface, string name, float tileWidth)
+        {
+            var texture = Resources.Load<Texture2D>("Ground/" + name);
+            if (!surface || !texture) return null;
+            var material = new Material(surface.GetComponent<MeshRenderer>().sharedMaterial)
+            {
+                color = Color.white,
+                mainTexture = texture,
+                mainTextureScale = new Vector2(surface.localScale.x / tileWidth, 1f)
+            };
+            return material;
+        }
+
         Mesh mudMesh;
         Material wetMud, glint;
 
@@ -179,6 +211,8 @@ namespace Honk
 
         void OnDestroy()
         {
+            if (sand) Destroy(sand);
+            if (meadows != null) foreach (var meadow in meadows) Destroy(meadow);
             if (wagon) Destroy(wagon);
             if (wagonMaterials != null)
                 foreach (var material in wagonMaterials) Destroy(material);
@@ -246,7 +280,15 @@ namespace Honk
             while (nextChunkZ < limit)
             {
                 if (groundChunk)
-                    grounds.Add(Make(groundChunk, new Vector3(0f, 0f, nextChunkZ + config.chunkLength * 0.5f)));
+                {
+                    var chunk = Make(groundChunk, new Vector3(0f, 0f, nextChunkZ + config.chunkLength * 0.5f));
+                    // 풀밭 1번과 2번이 길을 따라 번갈아 나온다.
+                    var grass = chunk.transform.Find("Grass");
+                    if (meadows != null && grass)
+                        grass.GetComponent<MeshRenderer>().sharedMaterial =
+                            meadows[Mathf.Abs(Mathf.RoundToInt(nextChunkZ / config.chunkLength)) % 2];
+                    grounds.Add(chunk);
+                }
                 nextChunkZ += config.chunkLength;
             }
 

@@ -9,15 +9,27 @@ TEST PASS start aligned 264.11 264.11 375.89 375.89
 TEST PASS start above small buttons
 TEST PASS honking
 TEST PASS loading shows
-TEST PASS loading fills 254.9897 597.4752
+TEST PASS loading fills 254.375 596.7322
 TEST KEY True True False False Playing True
 TEST PASS start button starts
+TEST PASS grass alternates Grass2,Grass1,Grass2,Grass1,Grass2,Grass1,Grass2,Grass1
+TEST PASS sand path
+TEST PASS farmer model
+TEST PASS farmer shapes removed
+TEST INFO farmer size (1.757, 2.346, 1.443) center (-0.016, 1.132, 0.038) min (-0.894, -0.042, -0.683) scale (2.900, 2.900, 2.900)
+TEST PASS farmer size and place
+TEST INFO farmer anim 0.25 0.3833334 speed 1 playing True len 0.7 farmer 12 turn 54.88206
+TEST PASS farmer runs
 TEST PASS digit does not start
 TEST PASS enter after home does not start
 TEST PASS items untouched at start
 TEST PASS no E
+TEST PASS use popup
 TEST PASS instant key
 TEST PASS instant shout no projectile
+TEST PASS popup hides
+TEST PASS cooldown popup
+TEST PASS blocked popup hides
 TEST PASS esc pause
 TEST PASS resume countdown
 TEST PASS 3 2 1 frozen 14
@@ -30,6 +42,14 @@ TEST PASS slot fires corn
 TEST PASS corn hit
 TEST PASS home reset
 TEST PASS red hit
+TEST PASS corn pulls one lane left 1
+TEST PASS corn pulls one lane right 3
+TEST PASS corn same lane stays
+TEST PASS stun halved
+TEST PASS no dodge at zero chance
+TEST PASS no dodge when far
+TEST PASS dodges to side lane 1
+TEST PASS no dodge while eating corn
 TEST PASS play camera 9:16 (x:185.00, y:0.00, width:270.00, height:480.00) screen 640x480
 TEST PASS play Slot0 inside frame
 TEST PASS play Slot2 inside frame
@@ -41,7 +61,7 @@ TEST PASS result buttons
 TEST PASS clear no stars
 TEST PASS sprint settings
 TEST PASS gauge charging 0.5000002
-TEST PASS gauge within lane 18.58301 20.64783
+TEST PASS gauge within lane 18.56616 20.62903
 TEST PASS full gauge sprints
 TEST PASS gauge drains 0.9135802 0.6049386
 TEST PASS hit empties gauge
@@ -57,13 +77,13 @@ TEST PASS zero chance
 TEST PASS cart mesh
 TEST PASS goose model
 TEST PASS old goose hidden
-TEST PASS wing beats + fold 114.5995
+TEST PASS wing beats + fold 114.9682
 TEST PASS run stays in place 0
-TEST PASS jump 2.898695
-TEST MESH z -0.2538567 -0.2533073 bounds -0.3149948 -0.314991 root mixamorig:Hips anim (0.00, 0.00, -0.60)
-TEST PASS mesh stays in place 0.0005493164
-TEST VIEW baked z -0.6688957 1.06731 bounds z -0.994236 1.265659 visual 53.8699 root 53.8699 visualrot (0.00, 0.00, 5.54)
-TEST VIEW baked z -0.5439987 1.209595 bounds z -0.7841797 1.380234 visual 54.36403 root 54.36403 visualrot (0.00, 0.00, 0.25)
+TEST PASS jump 2.899695
+TEST MESH z -0.2580185 -0.2576561 bounds -0.3360329 -0.3360291 root mixamorig:Hips anim (0.00, 0.00, -0.60)
+TEST PASS mesh stays in place 0.0003623962
+TEST VIEW baked z -0.3592033 1.397236 bounds z -0.5701294 1.589859 visual 54.06323 root 54.06323 visualrot (0.00, 0.00, 4.29)
+TEST VIEW baked z -0.2203522 1.524982 bounds z -0.4488144 1.761269 visual 54.56153 root 54.56153 visualrot (0.00, 0.00, 6.05)
 TEST PASS wing steady while paused 0
 TEST PASS speed 5.75
 TEST PASS speed 22
@@ -96,9 +116,9 @@ TEST PASS pause to main
 TEST PASS settings retained
 TEST PASS settings block start
 TEST PASS gauge has no inner bar
-TEST PASS both runners surge 50.02179 80.32007
+TEST PASS both runners surge 75.9162 80.32739
 TEST PASS wind while closing
-TEST PASS gap follows distance 160.4591 508.632
+TEST PASS gap follows distance 128.9059 401.3086
 TEST PASS net miss taunts 1
 TEST PASS taunt ends
 TEST PASS megaphone no taunt
