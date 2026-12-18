@@ -31,8 +31,9 @@ namespace Honk
         float nextChunkZ;
         float nextRowZ;
         bool holdRows;
-        // 연출이 끝난 뒤 첫 줄은 안개가 걸리는 거리부터 나와, 눈앞에서 갑자기 생기지 않는다.
-        const float ResumeAhead = 80f;
+        bool keepGround; // 끝 연출에서 뒤쪽에 깐 바닥은 지우지 않는다.
+        // 연출이 끝난 뒤 첫 줄이 나오는 거리. 너무 가까우면 눈앞에서 갑자기 생기고, 멀면 빈 길이 길다.
+        const float ResumeAhead = 45f;
 
         /// <summary>깔린 장애물과 아이템을 치우고 ResumeRows까지 새로 만들지 않는다.</summary>
         public void HoldRows()
@@ -42,6 +43,21 @@ namespace Honk
             foreach (var p in pickups) if (p) Destroy(p.gameObject);
             obstacles.Clear();
             pickups.Clear();
+        }
+
+        /// <summary>끝 연출: 길을 비우고, 돌아선 카메라에 보이도록 뒤쪽 바닥을 더 깐다.</summary>
+        public void ClearForScene()
+        {
+            HoldRows();
+            keepGround = true;
+            if (!groundChunk || grounds.Count == 0) return;
+            float length = config.chunkLength;
+            float z = grounds[0].transform.position.z - length * 0.5f;
+            while (z > farmer.position.z - 160f)
+            {
+                z -= length;
+                grounds.Insert(0, MakeChunk(z));
+            }
         }
 
         public void ResumeRows()
@@ -274,6 +290,7 @@ namespace Honk
         public void ResetTrack()
         {
             holdRows = false;
+            keepGround = false;
             foreach (var g in grounds) if (g) Destroy(g);
             foreach (var o in obstacles) if (o) Destroy(o.gameObject);
             foreach (var p in pickups) if (p) Destroy(p.gameObject);
@@ -299,16 +316,7 @@ namespace Honk
 
             while (nextChunkZ < limit)
             {
-                if (groundChunk)
-                {
-                    var chunk = Make(groundChunk, new Vector3(0f, 0f, nextChunkZ + config.chunkLength * 0.5f));
-                    // 풀밭 1번과 2번이 길을 따라 번갈아 나온다.
-                    var grass = chunk.transform.Find("Grass");
-                    if (meadows != null && grass)
-                        grass.GetComponent<MeshRenderer>().sharedMaterial =
-                            meadows[Mathf.Abs(Mathf.RoundToInt(nextChunkZ / config.chunkLength)) % 2];
-                    grounds.Add(chunk);
-                }
+                if (groundChunk) grounds.Add(MakeChunk(nextChunkZ));
                 nextChunkZ += config.chunkLength;
             }
 
@@ -317,6 +325,17 @@ namespace Honk
                 SpawnRow(nextRowZ);
                 nextRowZ += Random.Range(config.rowSpacingMin, config.rowSpacingMax);
             }
+        }
+
+        GameObject MakeChunk(float startZ)
+        {
+            var chunk = Make(groundChunk, new Vector3(0f, 0f, startZ + config.chunkLength * 0.5f));
+            // 풀밭 1번과 2번이 길을 따라 번갈아 나온다.
+            var grass = chunk.transform.Find("Grass");
+            if (meadows != null && grass)
+                grass.GetComponent<MeshRenderer>().sharedMaterial =
+                    meadows[Mathf.Abs(Mathf.RoundToInt(startZ / config.chunkLength)) % 2];
+            return chunk;
         }
 
         void SpawnRow(float z)
@@ -395,7 +414,7 @@ namespace Honk
             grounds.RemoveAll(g =>
             {
                 if (!g) return true;
-                if (g.transform.position.z + half < cut) { Destroy(g); return true; }
+                if (!keepGround && g.transform.position.z + half < cut) { Destroy(g); return true; }
                 return false;
             });
             obstacles.RemoveAll(o =>

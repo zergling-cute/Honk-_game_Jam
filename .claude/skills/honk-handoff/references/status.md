@@ -46,6 +46,7 @@ Unity `6000.3.9f1`, URP `17.3.0`, Input System `1.18.0`, uGUI. 아래 C# 파일�
 - **일시정지** — 설정 패널 아래에 홈·계속하기(▶)·나가기를 나무 버튼(`SettingsBase`/`ExitBase` + `HomeIcon`·`StartIcon`·`ExitIcon`)으로 둔다. `HomeIcon.png`는 `Pause.png`의 집을 오린 것이다. ▶·X·Esc로 닫으면 3·2·1 후 재개한다.
 - **거리 게이지** — 반투명 눈금 바(`BuildTrack`, 눈금 13개, 가운데가 길다) 위에 농부와 거위 얼굴이 있다. 둘 사이 간격(90~560)이 추격 거리이고, 앞뒤로 엎치락뒤치락하며 뛴다. 따라붙는 쪽 뒤에 바람선이 생긴다. 게임 속 속도 규칙은 바꾸지 않았다.
 - **아이템 사용 표시** — 아이템을 쓰면 화면 가운데에 아이템+모래시계, 쿨타임·잠금 중에 누르면 아이템+X가 0.9초(임시값) 뜬다. `ItemSystem.OnUsed`/`OnBlocked`, `HonkHUD.BuildItemPopup`, `Resources/ItemUse`. 보유 0개만인 경우에는 뜨지 않는다.
+- **팀원 브랜치에서 옮긴 것** (`origin/main` ea568ae 기준, 병합하지 않고 그림은 복사·코드는 다시 작성) — 시작 버튼을 누르면 만화 세 컷(`showComic`, 눌러서 넘김·»건너뛰기) 뒤 로딩. 끝 연출은 거위 쪽으로 도는 카메라 → 결과 그림 → 2.2초 뒤 팝업(성공 여부·시간·거리·다시하기·홈, `Resources/Popup`)(`catch/escapeSceneTime` 0이면 끔). 결과창·옷장은 9:16 영역 안에 그린다. 시작 연출 뒤 첫 장애물은 45m 앞(`TrackSpawner.ResumeAhead`). 메뉴·결과 화면에서는 카메라 배경색을 테두리 색으로 바꿔 에디터에서 보이던 맨 윗줄 1px 하늘색을 숨긴다(`UpdateBackdrop`). 옷장은 시작 버튼 오른쪽, 농부·거위 2종(`Resources/Skins`, `HonkSkins`). 관련 코드 `HonkHUD.Story.cs`.
 - **바닥 그림** — `Resources/Ground`의 `Sand`(길), `Grass1`·`Grass2`(풀밭, 길 조각 20마다 번갈아). 그림이 없으면 단색 재질 그대로다(`TrackSpawner.StyleGround`).
 - **아이템 그림** — `Resources/Items`의 `Net`·`Megaphone`·`Corn.png`(`ItemArt.cs`). 아이템 버튼, 날아가는 투망·옥수수, 길 위 아이템이 같이 쓴다. 거위에 씌워진 그물은 3D 메시 그대로다.
 - **아직 코드 도트인 것** — 거위 머리 위 별·하트·화살표, 번개, 홈·다시하기 버튼(`Symbol()` 함수). 잡기 화살표는 `ArrowSprite()`가 코드로 그린다. 결과 화면의 홈·다시하기 버튼은 그대로다.

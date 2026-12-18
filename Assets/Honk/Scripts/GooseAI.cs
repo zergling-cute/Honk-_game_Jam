@@ -53,6 +53,7 @@ namespace Honk
         void Awake()
         {
             if (visual) model = GooseModel.Attach(visual);
+            HonkSkins.Apply(visual, true);
         }
 
         public void ResetGoose()
@@ -75,6 +76,19 @@ namespace Honk
             p.y = 0f;
             transform.position = p;
             UpdateVisuals(0f);
+        }
+
+        /// <summary>끝 연출: 농부 차선으로 바로 옮기고 걸려 있던 상태를 푼다.</summary>
+        public void BeginEnding(int lane)
+        {
+            Lane = lane;
+            slowUntil = stunUntil = eatUntil = lureUntil = sprintEnd = 0f;
+            sprintCharge = 0f;
+            hopT = -1f;
+            xVelocity = 0f;
+            Vector3 p = transform.position;
+            p.x = HonkLanes.X(Lane, config.laneWidth);
+            transform.position = p;
         }
 
         public void SetZ(float z)
@@ -170,7 +184,9 @@ namespace Honk
             }
             else
             {
-                CurrentSpeed = 0f;
+                // 놓쳤을 때 연출: 신나게 달려 나가다 마지막 구도에서 멈춘다.
+                bool fleeing = game.State == GameState.Escaped && game.HasEndScene && game.SceneProgress < 1f;
+                CurrentSpeed = fleeing ? config.gooseSpeed * 1.5f : 0f;
             }
 
             Vector3 p = transform.position;
@@ -258,7 +274,7 @@ namespace Honk
             {
                 // Still on the title and result screens; faster while sprinting, slower in the net.
                 float rate = IsSprinting ? 2.2f : game.Escaping ? 1.8f : IsSlowed ? 0.8f : 1.4f;
-                model.SetRunSpeed(CurrentSpeed > 0f ? rate : 0f);
+                model.SetRunSpeed(game.Celebrating ? 1.6f : CurrentSpeed > 0f ? rate : 0f);
                 model.Glow(game.SideBySide);
             }
 
@@ -284,6 +300,13 @@ namespace Honk
                 float rate = IsSlowed ? 9f : 16f;
                 pos.y = Mathf.Abs(Mathf.Sin(Time.time * rate)) * 0.1f;
                 rot = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * rate * 0.5f) * 10f);
+            }
+
+            // 붙잡히면 살짝 들린 채 버둥거린다.
+            if (game.Celebrating)
+            {
+                rot = Quaternion.Euler(-10f, 0f, Mathf.Sin(Time.time * 17f) * 14f);
+                pos = new Vector3(0f, 0.45f + Mathf.Abs(Mathf.Sin(Time.time * 17f)) * 0.08f, 0f);
             }
 
             float k = dt <= 0f ? 1f : 1f - Mathf.Exp(-14f * dt);

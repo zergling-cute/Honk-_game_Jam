@@ -28,9 +28,22 @@ namespace Honk
 
         public float Elapsed { get; private set; }
         float getawayTime;
+        float sceneTime;
+        bool Ended => State == GameState.Caught || State == GameState.Escaped;
+        float SceneLength => State == GameState.Caught ? config.catchSceneTime : config.escapeSceneTime;
+        float SceneHold => State == GameState.Caught ? config.catchSceneHold : config.escapeSceneHold;
+        /// <summary>끝난 판에 3D 끝 연출과 결과 그림이 있는지.</summary>
+        public bool HasEndScene => Ended && SceneLength > 0f;
+        /// <summary>끝 연출이 아직 도는 중. 끝나야 결과창이 뜬다.</summary>
+        public bool SceneRunning => HasEndScene && sceneTime < SceneLength + SceneHold;
+        public float SceneProgress => HasEndScene ? Mathf.Clamp01(sceneTime / SceneLength) : 0f;
+        /// <summary>잡은 거위를 붙들고 기뻐하는 중.</summary>
+        public bool Celebrating => HasEndScene && State == GameState.Caught;
         /// <summary>시작 직후 거위가 농부 앞에서 달아나는 중. 조작·장애물·시간·아이템·잡기는 아직이다.</summary>
         public bool Escaping => State == GameState.Playing && getawayTime < config.getawayDuration;
         public int Stars { get; private set; }
+        /// <summary>이번 판에 농부가 달린 거리(m). 결과 팝업에 쓴다.</summary>
+        public float RunDistance { get; private set; }
         public bool IsPlaying => State == GameState.Playing && !Frozen;
         public bool Frozen => MenuOpen || Countdown > 0f;
         public bool TitleSettingsOpen { get; private set; }
@@ -98,6 +111,7 @@ namespace Honk
 
         void Update()
         {
+            if (Ended) sceneTime += Time.deltaTime;
             if (State == GameState.Intro)
             {
                 float previous = IntroTime;
@@ -127,6 +141,7 @@ namespace Honk
             items.ResetItems();
             Distance = config.startDistance;
             Elapsed = 0f;
+            RunDistance = 0f;
             getawayTime = 0f;
             Stars = 0;
             PlaceGoose();
@@ -136,6 +151,19 @@ namespace Honk
         public void BeginIntro()
         {
             if (State == GameState.Ready && !TitleSettingsOpen) SetState(GameState.Intro);
+        }
+
+        /// <summary>만화를 본 뒤에는 꽥 연출을 건너뛰고 로딩부터 시작한다.</summary>
+        public void BeginLoading()
+        {
+            BeginIntro();
+            if (State == GameState.Intro) IntroTime = LoadingStart;
+        }
+
+        public void ApplySkins()
+        {
+            HonkSkins.Apply(farmer.visual, false);
+            HonkSkins.Apply(goose.visual, true);
         }
 
         public void StartRun()
@@ -168,6 +196,7 @@ namespace Honk
             {
                 float dt = Time.deltaTime;
                 Elapsed += dt;
+            RunDistance += farmer.CurrentSpeed * dt;
                 Distance += (goose.CurrentSpeed - farmer.CurrentSpeed) * dt;
 
                 // 나란히 달리기만 해서는 잡히지 않는다. 옆 차선에서 따라붙으면 그 자리에 머물고, 몸이 닿아야 잡힌다.
@@ -193,12 +222,21 @@ namespace Honk
                 if (Elapsed <= config.parTime) Stars++;
                 if (farmer.HitCount == 0) Stars++;
             }
+            sceneTime = 0f;
             SetState(result);
+            if (!HasEndScene) return;
+            // 연출 자리를 비우고 거위를 농부의 차선으로 데려온다.
+            track.ClearForScene();
+            goose.BeginEnding(farmer.Lane);
         }
 
         void PlaceGoose()
         {
-            goose.SetZ(farmer.transform.position.z + Distance + config.gooseVisualOffset);
+            float gap = Distance;
+            if (HasEndScene)
+                gap = State == GameState.Caught ? config.catchSceneGap :
+                    Mathf.Lerp(config.escapeSceneFrom, config.escapeSceneTo, Mathf.SmoothStep(0f, 1f, SceneProgress));
+            goose.SetZ(farmer.transform.position.z + gap + config.gooseVisualOffset);
         }
 
         void SetState(GameState next)

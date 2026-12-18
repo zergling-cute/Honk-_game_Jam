@@ -11,7 +11,7 @@ namespace Honk
     /// 세로 화면 HUD를 실행 시 코드로 만든다: 거리 게이지, 아이템 버튼과 슬롯 3칸, 시작/결과 화면.
     /// 기준 해상도 1080x1920. 메인과 인게임 모두 9:16 화면으로 고정하고, 그 안의 Safe Area에 배치한다.
     /// </summary>
-    public class HonkHUD : MonoBehaviour
+    public partial class HonkHUD : MonoBehaviour
     {
         public GameManager game;
         public ItemSystem items;
@@ -33,6 +33,7 @@ namespace Honk
         Vector2Int appliedScreen;
         readonly RectTransform[] bars = new RectTransform[4];
         const float FrameAspect = 9f / 16f;
+        const float BleedScale = 1.01f; // 화면을 채우는 그림은 가장자리 틈이 없게 살짝 크게 그린다.
 
         // 거리 게이지: 농부와 거위 얼굴이 앞뒤로 엎치락뒤치락하며 쫓고 쫓긴다.
         RectTransform distanceBar, farmerBadge;
@@ -70,8 +71,6 @@ namespace Honk
         RectTransform settingsArt, settingsContent;
         readonly RectTransform[] echoes = new RectTransform[3];
         GameObject resultPanel;
-        Image outcome;
-        Sprite success, failure;
 
         RectTransform shout, impact, arrows, gooseBadge;
         CanvasGroup shoutFade, surpriseFade;
@@ -174,9 +173,9 @@ namespace Honk
             if (state == GameState.Ready && EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
             if (startPanel.activeSelf) UpdateTitle();
             bool caught = state == GameState.Caught;
-            resultPanel.SetActive(caught || state == GameState.Escaped);
-            outcome.sprite = caught ? success : failure;
-            outcome.color = Color.white;
+            // 결과창은 끝 연출이 지난 뒤 UpdateResult가 연다.
+            resultPanel.SetActive(false);
+            UpdateResult();
             RefreshItems();
         }
 
@@ -335,6 +334,14 @@ namespace Honk
             popupMark.sprite = mark;
             popupStart = Time.time;
             UpdateItemPopup();
+            UpdateComic();
+            UpdateWardrobe();
+            UpdateResult();
+            UpdateBackdrop();
+            // 끝 연출 중에는 게이지와 아이템 버튼을 치운다.
+            bool cinema = game.SceneRunning;
+            distanceBar.gameObject.SetActive(!cinema);
+            foreach (var slot in slotImages) slot.gameObject.SetActive(!cinema);
         }
 
         void UpdateItemPopup()
@@ -449,8 +456,6 @@ namespace Honk
             Stretch(safeArea);
 
             for (int i = 0; i < icons.Length; i++) icons[i] = ItemArt.Get((ItemType)i);
-            success = Sticker("farmer_smiling");
-            failure = Sticker("goose_laughing");
             pips = new Image[3, config.maxCharges];
 
             // 거리 게이지: 두 얼굴 사이 간격이 추격 거리다.
@@ -518,9 +523,8 @@ namespace Honk
 
             var result = NewRect("ResultPanel", root);
             Stretch(result);
-            AddImage(result, new Color(0f, 0f, 0f, 0.65f), null, false);
-            outcome = Icon(result, success, 0.59f, 560f);
-            BuildResultButtons(result);
+            AddImage(result, Color.clear, null, false); // 뒤쪽 터치 막기
+            BuildResult(result);
             resultPanel = result.gameObject;
             resultPanel.SetActive(false);
             BuildPause(root);
@@ -563,16 +567,6 @@ namespace Honk
             damageStrength = strength;
         }
 
-        Button MenuButton(string label, RectTransform parent, Vector2 anchor, Color tint, Sprite symbol)
-        {
-            var rect = NewRect(label, parent);
-            Place(rect, anchor, Vector2.one * 0.5f, Vector2.zero, new Vector2(200, 180));
-            var button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = AddImage(rect, tint, roundSprite, true);
-            Icon(rect, symbol, 0.5f, 94f);
-            return button;
-        }
-
         void BuildPause(RectTransform root)
         {
             var fast = Symbol("##..##...",".##..##..","..##..##.","...##..##","...##..##","...##..##","..##..##.",".##..##..","##..##...");
@@ -603,7 +597,7 @@ namespace Honk
             Stretch(panel);
             menu = panel.gameObject;
             var backdrop = NewRect("Backdrop", panel);
-            Stretch(backdrop);
+            Bleed(backdrop);
             var shade = AddImage(backdrop, new Color(0.05f, 0.07f, 0.12f, 0.6f), null, false);
             var dismiss = backdrop.gameObject.AddComponent<Button>();
             dismiss.targetGraphic = shade;
@@ -614,19 +608,6 @@ namespace Honk
             menu.SetActive(false);
             countdown = NewText(root, "Countdown", "", 220, Cream, TextAnchor.MiddleCenter);
             countdown.enabled = false;
-        }
-
-        void BuildResultButtons(RectTransform parent)
-        {
-            var anchor = new Vector2(0.5f, 0.39f);
-            var home = MenuButton("Home", parent, anchor, new Color32(43, 132, 188, 255),
-                Symbol("....#....","...###...","..#####..",".#######.","#########",".#######.",".##...##.",".##...##.",".##...##."));
-            ((RectTransform)home.transform).anchoredPosition = Vector2.left * 119f;
-            home.onClick.AddListener(game.ResetRun);
-            var retry = MenuButton("Retry", parent, anchor, Green,
-                Symbol("#..####..","####..##.","###....##","####....#","........#","#.......#","##.....##",".##...##.","..#####.."));
-            ((RectTransform)retry.transform).anchoredPosition = Vector2.right * 119f;
-            retry.onClick.AddListener(game.RestartFromMenu);
         }
 
         static void Quit()
@@ -1001,7 +982,7 @@ namespace Honk
             startPanel = start.gameObject;
             titleFade = startPanel.AddComponent<CanvasGroup>();
             AddImage(start, new Color32(30, 49, 63, 255), null, false);
-            titleArt = Picture("MainArt", start, "TitleBackground", 9f / 16f, 1f);
+            titleArt = Picture("MainArt", start, "TitleBackground", 9f / 16f, BleedScale);
             var art = titleArt.rectTransform;
             // The logo waits without the goose; it pops up behind the sign on the honk.
             var logo = Layer("Logo", art, "TitleLogo");
@@ -1016,10 +997,15 @@ namespace Honk
                 AddImage(line, new Color32(255, 198, 20, 255), roundSprite, true).raycastTarget = false;
             }
             // 시작 버튼의 좌우 끝은 아래 설정 버튼 왼쪽, 나가기 버튼 오른쪽과 같다.
-            TitleButton(art, "Play", "Start", "StartIcon", 0.293f, 0.747f, 0.414f, 0.1014f, 0.56f, game.BeginIntro);
+            TitleButton(art, "Play", "Start", "StartIcon", 0.293f, 0.747f, 0.414f, 0.1014f, 0.56f, OnPlayPressed);
+            // 옷장: 시작 버튼 오른쪽
+            var closet = ArtButton("WardrobeOpen", art, "Wardrobe/wardrobeButton", OpenWardrobe);
+            Region((RectTransform)closet.transform, 0.775f, 0.757f, 0.15f, 0.0815f);
             TitleButton(art, "Settings", "Settings", "SettingsIcon", 0.293f, 0.866f, 0.19f, 0.096f, 0.54f, game.ToggleTitleSettings);
             TitleButton(art, "ExitGame", "Exit", "ExitIcon", 0.517f, 0.866f, 0.19f, 0.096f, 0.54f, Quit);
             BuildLoading(start);
+            BuildComic(start);
+            BuildWardrobe(start);
         }
 
         // 버튼 판(asset + "Base") 위에 아이콘을 얹는다. iconHeight는 버튼 높이에 대한 비율.
@@ -1065,7 +1051,7 @@ namespace Honk
             Stretch(panel);
             loadingFade = panel.gameObject.AddComponent<CanvasGroup>();
             AddImage(panel, new Color32(30, 49, 63, 255), null, false);
-            var art = Picture("LoadingArt", panel, "LoadingBackground", 9f / 16f, 1f).rectTransform;
+            var art = Picture("LoadingArt", panel, "LoadingBackground", 9f / 16f, BleedScale).rectTransform;
             // 9:16 그림 크기가 달라져도 1080x1920 좌표를 그대로 쓰도록 무대를 그림에 맞춰 키운다.
             loadingStage = NewRect("Stage", art);
             Place(loadingStage, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, new Vector2(1080f, 1920f));
@@ -1222,6 +1208,14 @@ namespace Honk
             UpdateGooseReaction();
             UpdateSprintBar();
             UpdateItemPopup();
+            UpdateComic();
+            UpdateWardrobe();
+            UpdateResult();
+            UpdateBackdrop();
+            // 끝 연출 중에는 게이지와 아이템 버튼을 치운다.
+            bool cinema = game.SceneRunning;
+            distanceBar.gameObject.SetActive(!cinema);
+            foreach (var slot in slotImages) slot.gameObject.SetActive(!cinema);
             UpdateCatchArrow();
             if (shout.gameObject.activeSelf)
             {
@@ -1266,6 +1260,23 @@ namespace Honk
         }
 
         // The title art is 9:16, so the chase camera and HUD use the same centred frame.
+        Color sky;
+        bool skyKnown;
+
+        // UI가 맨 윗줄 1px을 덮지 못하면 카메라 배경색이 비친다(에디터 게임 뷰).
+        // 그림이 화면을 덮는 동안에는 배경색을 테두리 색으로 바꿔 선이 보이지 않게 한다.
+        void UpdateBackdrop()
+        {
+            if (!chaseCamera) return;
+            if (!skyKnown)
+            {
+                sky = chaseCamera.backgroundColor;
+                skyKnown = true;
+            }
+            bool covered = startPanel.activeSelf || resultPanel.activeSelf;
+            chaseCamera.backgroundColor = covered ? (Color)new Color32(30, 49, 63, 255) : sky;
+        }
+
         void ApplyLayout()
         {
             appliedSafeArea = Screen.safeArea;
@@ -1274,7 +1285,12 @@ namespace Honk
             var screen = new Vector2(Screen.width, Screen.height);
             float aspect = screen.x / screen.y;
             var size = aspect > FrameAspect ? new Vector2(FrameAspect / aspect, 1f) : new Vector2(1f, aspect / FrameAspect);
-            var frame = new Rect((Vector2.one - size) * 0.5f, size);
+            // 창이 9:16에서 몇 픽셀만 어긋나면 꽉 채우고, 아니면 경계를 정수 픽셀에 맞춘다.
+            // 소수점 틈이 남으면 화면 맨 위에 가는 선이 보인다.
+            var gap = Vector2.Scale(Vector2.one - size, screen);
+            if (gap.x < 8f && gap.y < 8f) gap = Vector2.zero;
+            var corner = new Vector2(Mathf.Round(gap.x * 0.5f) / screen.x, Mathf.Round(gap.y * 0.5f) / screen.y);
+            var frame = new Rect(corner, Vector2.one - corner * 2f);
             if (!chaseCamera) chaseCamera = Camera.main;
             if (chaseCamera) chaseCamera.rect = frame;
             SetAnchors(damageEdge.rectTransform, frame.min, frame.max);

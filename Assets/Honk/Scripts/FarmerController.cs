@@ -30,6 +30,7 @@ namespace Honk
         void Awake()
         {
             if (visual) model = FarmerModel.Attach(visual);
+            HonkSkins.Apply(visual, false);
         }
 
         void OnEnable()
@@ -107,7 +108,8 @@ namespace Honk
             p.y = y;
             transform.position = p;
 
-            if (model) model.SetRunSpeed(IsStumbling ? 0f : speed / config.farmerSpeed);
+            // 잡았으면 신나서 발을 구른다.
+            if (model) model.SetRunSpeed(game.Celebrating ? 1.3f : IsStumbling ? 0f : speed / config.farmerSpeed);
             AnimateVisual(dt);
         }
 
@@ -118,7 +120,19 @@ namespace Honk
             Quaternion targetRot = Quaternion.identity;
             Vector3 targetPos = Vector3.zero;
 
-            if (game.State == GameState.Caught)
+            if (game.Celebrating)
+            {
+                // 폴짝폴짝 뛰며 좌우로 들썩인다.
+                targetPos.y = Mathf.Abs(Mathf.Sin(Time.time * 8.5f)) * 0.75f;
+                targetRot = Quaternion.Euler(-12f, 0f, Mathf.Sin(Time.time * 8.5f) * 12f);
+            }
+            else if (game.State == GameState.Escaped && game.HasEndScene)
+            {
+                // 놓쳤다: 앞으로 철퍼덕 넘어져 엎드린다.
+                targetRot = Quaternion.Euler(86f, 0f, -8f);
+                targetPos = new Vector3(0f, 0.3f, 0.2f);
+            }
+            else if (game.State == GameState.Caught)
             {
                 // 몸을 날려 거위를 덥석 안는 자세
                 targetRot = Quaternion.Euler(70f, 0f, 0f);

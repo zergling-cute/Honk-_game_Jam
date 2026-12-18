@@ -5,11 +5,11 @@ TEST PASS any key does not start
 TEST PASS space does not start
 TEST PASS empty screen is not clickable 
 TEST PASS intro
-TEST PASS start aligned 264.11 264.11 375.89 375.89
+TEST PASS start aligned 263.5511 263.5511 376.4489 376.4489
 TEST PASS start above small buttons
 TEST PASS honking
 TEST PASS loading shows
-TEST PASS loading fills 254.4146 596.9225
+TEST PASS loading fills 254.08 597.7253
 TEST KEY True True False False Playing True
 TEST PASS start button starts
 TEST PASS grass alternates Grass2,Grass1,Grass2,Grass1,Grass2,Grass1,Grass2,Grass1
@@ -50,7 +50,7 @@ TEST PASS goose keeps lane during getaway
 TEST PASS getaway is gradual 17.19158
 TEST PASS no gauge during getaway
 TEST PASS getaway ends at start 29.96976
-TEST PASS obstacles resume far 75.99998
+TEST PASS obstacles resume far 40.99998
 TEST PASS no hurdle bonus at start
 TEST PASS mud gives nothing
 TEST PASS hay speeds up 0.5
@@ -67,7 +67,7 @@ TEST PASS corn same lane stays
 TEST PASS stun halved
 TEST PASS no dodge at zero chance
 TEST PASS no dodge when far
-TEST PASS dodges to side lane 3
+TEST PASS dodges to side lane 1
 TEST PASS no dodge while eating corn
 TEST PASS play camera 9:16 (x:185.00, y:0.00, width:270.00, height:480.00) screen 640x480
 TEST PASS play Slot0 inside frame
@@ -166,5 +166,27 @@ TEST PASS pickup art
 TEST PASS net projectile art
 TEST PASS corn projectile art
 TEST PASS escaped
+TEST PASS two skins each
+TEST PASS dark backdrop on title
+TEST PASS wardrobe opens
+TEST PASS farmer skin applied
+TEST PASS goose skin applied
+TEST PASS skin wraps to default
+TEST PASS wardrobe closes
+TEST PASS comic first cut
+TEST PASS comic three cuts
+TEST PASS comic leads to loading Intro
+TEST PASS comic skip
+TEST PASS escape scene plays
+TEST PASS goose runs off 8.5
+TEST PASS sky back in 3D scene
+TEST PASS ground behind for camera -160.2
+TEST PASS escape picture
+TEST PASS escape popup 0.2
+TEST PASS restart restores road
+TEST PASS catch scene plays Caught
+TEST PASS catch picture
+TEST PASS catch popup
+TEST PASS home after ending
 TEST DONE 0
 TEST PASS quit stopped play

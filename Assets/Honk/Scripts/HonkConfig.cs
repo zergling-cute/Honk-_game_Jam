@@ -69,6 +69,20 @@ namespace Honk
         [Min(0f)] public float hurdleSpeedBonus = 0.5f;
         [Tooltip("함정 가속의 최댓값. 아이템에 맞으면 쌓인 가속은 0으로 돌아간다.")]
         [Min(0f)] public float hurdleSpeedMax = 3f;
+        [Header("시작 만화와 끝 연출")]
+        [Tooltip("시작 버튼을 누르면 만화 세 컷을 먼저 보여 준다.")]
+        public bool showComic = true;
+        [Tooltip("놓쳤을 때 3D 연출 시간(초). 0이면 바로 결과창")]
+        [Min(0f)] public float escapeSceneTime = 2.4f;
+        [Min(0f)] public float escapeSceneHold = 0.6f;
+        public float escapeSceneFrom = 1.2f;
+        public float escapeSceneTo = 7.5f;
+        [Tooltip("잡았을 때 3D 연출 시간(초). 0이면 바로 결과창")]
+        [Min(0f)] public float catchSceneTime = 1.3f;
+        [Min(0f)] public float catchSceneHold = 1.2f;
+        public float catchSceneGap = 0.3f;
+        [Tooltip("결과 그림이 뜬 뒤 팝업이 나오기까지(초)")]
+        [Min(0f)] public float resultPopupDelay = 2.2f;
         [Header("시작 연출")]
         [Tooltip("게임 시작 때 거위가 농부 앞에서 startDistance까지 달아나는 시간(초). 0이면 끈다.")]
         [Min(0f)] public float getawayDuration = 3f;
