@@ -49,6 +49,7 @@ namespace Honk
         float surpriseStart, mishapStart;
         Sprite teasing, laughing, goosePanic, gooseNetted, gooseFed, farmerDizzy, farmerMuddy, farmerFeathered;
         readonly Image[] slotImages = new Image[3];
+        readonly Image[] slotIcons = new Image[3];
         readonly Image[] masks = new Image[3];
         readonly Sprite[] icons = new Sprite[3];
         Image[,] pips;
@@ -144,6 +145,7 @@ namespace Honk
             {
                 masks[i].fillAmount = Mathf.Max(shared, items.Cooldown01((ItemType)i));
                 slotImages[i].color = items.GetCharges((ItemType)i) == 0 ? Disabled : Dark;
+                slotIcons[i].color = new Color(1f, 1f, 1f, items.GetCharges((ItemType)i) == 0 ? 0.35f : 1f);
             }
         }
 
@@ -326,9 +328,7 @@ namespace Honk
             safeArea = NewRect("SafeArea", root);
             Stretch(safeArea);
 
-            icons[0] = Symbol(".....yy....","....yyyy...","...y#..#y..","..y..##..y.",".y.##..##.y",".y#..##..#y","y..##..##.y","y.#..##..#y","yyyyyyyyyyy","o..o...o..o","...........");
-            icons[1] = Symbol("......#..","....###.#","...####..","#######.#","#######..","...####.#",".##..##..",".##...#..","..##.....");
-            icons[2] = Symbol("...yyy...","..yyyyy..","..yy#yy..","..yyyyy..","g.yy#yy.g","ggyyyyygg",".ggyyygg.","..ggggg..","...ggg...");
+            for (int i = 0; i < icons.Length; i++) icons[i] = ItemArt.Get((ItemType)i);
             success = Sticker("farmer_smiling");
             failure = Sticker("goose_laughing");
             pips = new Image[3, config.maxCharges];
@@ -350,10 +350,10 @@ namespace Honk
                 else gooseWind[i - 3] = wind;
             }
             // Anchor the two portraits on opposite sides of the gap so both stay visible at capture.
-            var farmerFace = success;
-            var gooseFace = Sticker("goose_running");
-            var farmer = farmerBadge = Icon(bar, farmerFace, 0.5f, 175f).rectTransform;
-            var goose = Icon(bar, gooseFace, 0.5f, 185f).rectTransform;
+            var farmerFace = Sticker("gauge_farmer");
+            var gooseFace = Sticker("gauge_goose");
+            var farmer = farmerBadge = Icon(bar, farmerFace, 0.5f, 195f).rectTransform;
+            var goose = Icon(bar, gooseFace, 0.5f, 200f).rectTransform;
             farmer.name = "FarmerFace";
             goose.name = "GooseFace";
             gooseBadge = goose;
@@ -373,7 +373,7 @@ namespace Honk
                 var slotButton = slot.gameObject.AddComponent<Button>();
                 slotButton.targetGraphic = slotImages[i];
                 slotButton.onClick.AddListener(() => { if (items) items.UseSlot(index); });
-                Icon(slot, icons[i], 0.53f, 94f);
+                slotIcons[i] = Icon(slot, icons[i], 0.52f, 150f);
                 var hotkey = NewText(slot, "Key", (i + 1).ToString(), 30, Cream, TextAnchor.MiddleCenter);
                 SetAnchors(hotkey.rectTransform, new Vector2(0, 0.76f), Vector2.one);
                 for (int j = 0; j < config.maxCharges; j++)

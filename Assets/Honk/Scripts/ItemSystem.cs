@@ -39,9 +39,7 @@ namespace Honk
             cord = new Material(source) { color = new Color32(255, 228, 156, 255) };
             rim = new Material(source) { color = new Color32(40, 69, 92, 255) };
             castNet = BuildCastNet();
-            AttachNet(netProjectile.transform, 1.45f, 0f);
             AttachNet(goose.netVisual.transform, 1.08f, 0.1f);
-            if (game.track.netPickup) AttachNet(game.track.netPickup.visual, 0.76f, -0.5f);
         }
 
         void AttachNet(Transform root, float scale, float offset)
@@ -209,6 +207,7 @@ namespace Honk
             int lane = farmer.Lane;
             float x = HonkLanes.X(lane, config.laneWidth);
             projectile.unfoldNet = net;
+            projectile.art = ItemArt.Attach(projectile.transform, type, net ? 2.6f : 1.4f);
             projectile.Launch(farmer.transform.position + new Vector3(0f, 1.6f, 0.5f),
                 () => new Vector3(x, net ? 0.12f : 0.2f, goose.transform.position.z + (net ? 0f : 1.5f)),
                 config.projectileFlightTime, config.projectileArc + (net ? 0f : 1f),

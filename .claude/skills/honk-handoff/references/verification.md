@@ -3,7 +3,7 @@
 ## 보관 자료
 
 - [Probe.cs.txt](verification/Probe.cs.txt): Codex가 작성하고 Claude가 지금 기능에 맞춰 넓힌 플레이 모드 검증 코드. Unity가 컴파일하지 않도록 `.txt`로 보관했다.
-- [play-latest-results.txt](verification/play-latest-results.txt): 커밋 `6b90dca`와 같은 코드의 마지막 실행에서 `TEST` 줄만 추출한 결과. PASS 90, FAIL 0. [play25-results.txt](verification/play25-results.txt)는 개편 전 기록(PASS 60)이다.
+- [play-latest-results.txt](verification/play-latest-results.txt): 아이템·게이지 새 그림을 적용한 코드의 마지막 실행에서 `TEST` 줄만 추출한 결과. PASS 108, FAIL 0. [play25-results.txt](verification/play25-results.txt)는 개편 전 기록(PASS 60)이다.
 - 캡처 PNG와 임시 복사본은 세션 임시 폴더에만 있어 언제든 지워질 수 있다.
 
 ## 다시 실행하는 방법
@@ -29,6 +29,8 @@
 - 아이템 즉시 사용, 공통 잠금, 투망 빗나감·명중, 확성기, 옥수수
 - 상황별 이모티콘, 추격 게이지 간격·흔들림·바람선, 9:16 카메라와 HUD 위치(가로 640×480)
 - 거위 모델 표시, 제자리 달리기, 수레 점프 날갯짓, 일시정지 중 날개 고정
+- 로딩창 표시와 막대 차오름, 눈금 바 대칭, 정지 버튼 여백과 터치
+- 뒤에 있을 때 표시 없음, 나란할 때 안 잡힘·외곽선·화살표, 닿으면 포획(옆에서·뒤에서)
 - 60m 도주와 포획 결과 화면(거리를 강제로 바꿔 확인), 가상 터치 입력
 
 ## 확인하지 않은 것
@@ -37,5 +39,6 @@
 - 좌우 남색 띠가 실제 화면에 그려진 모습(위치 값만 검사), 9:16보다 긴 화면
 - 처음부터 끝까지 사람이 플레이한 한 판과 난이도
 - 아이템 상자 줍기, 농부의 건초 점프, 무작위 생성의 장시간 실행
+- 모바일 URP 설정에서의 외곽선, 화살표가 튀는 움직임(정지 화면만 확인)
 
 검사 코드의 `Snap`은 캡처 동안 9:16 제한과 띠를 잠시 끈다. 배치 실행의 화면 크기는 `-screen-width`와 관계없이 640×480이었다.

@@ -3,6 +3,8 @@ TEST START
 TEST PASS goose hidden
 TEST PASS intro
 TEST PASS honking
+TEST PASS loading shows
+TEST PASS loading fills 260.4078 602.8508
 TEST KEY True True False False Playing True
 TEST PASS any key Q
 TEST PASS start consumes first key
@@ -12,6 +14,9 @@ TEST PASS instant shout no projectile
 TEST PASS esc pause
 TEST PASS resume countdown
 TEST PASS 3 2 1 frozen 14
+TEST PASS gauge centered
+TEST PASS pause equal margins 6 6
+TEST PASS pause top right clear of gauge 427 425
 TEST PASS pause button
 TEST PASS resume button
 TEST PASS slot fires corn
@@ -45,8 +50,8 @@ TEST PASS run stays in place 0
 TEST PASS jump 2.899957
 TEST MESH z -0.2808304 -0.2805939 bounds -0.3165436 -0.3165398 root mixamorig:Hips anim (0.00, 0.00, -0.60)
 TEST PASS mesh stays in place 0.0002365112
-TEST VIEW baked z -0.8013763 0.9411392 bounds z -1.13512 1.14114 visual 53.27105 root 53.27105 visualrot (0.00, 0.00, 353.81)
-TEST VIEW baked z -0.6532173 1.084969 bounds z -0.9711189 1.280987 visual 53.75186 root 53.75186 visualrot (0.00, 0.00, 353.37)
+TEST VIEW baked z -0.8013763 0.9411392 bounds z -1.13512 1.14114 visual 53.27105 root 53.27105 visualrot (0.00, 0.00, 357.08)
+TEST VIEW baked z -0.6532173 1.084969 bounds z -0.9711189 1.280987 visual 53.75186 root 53.75186 visualrot (0.00, 0.00, 352.85)
 TEST PASS wing steady while paused 0
 TEST PASS speed 5.75
 TEST PASS speed 22
@@ -76,9 +81,9 @@ TEST PASS pause to main
 TEST PASS settings retained
 TEST PASS settings block start
 TEST PASS gauge has no inner bar
-TEST PASS both runners surge 27.14328 36.90161
+TEST PASS both runners surge 44.90269 49.85028
 TEST PASS wind while closing
-TEST PASS gap follows distance 152.9633 480.981
+TEST PASS gap follows distance 142.5927 463.6307
 TEST PASS net miss taunts 1
 TEST PASS taunt ends
 TEST PASS megaphone no taunt
@@ -93,6 +98,19 @@ TEST PASS net reaction
 TEST PASS corn reaction
 TEST PASS megaphone reaction
 TEST PASS reaction ends
+TEST PASS outline built 2
+TEST PASS no glow behind in same lane
+TEST PASS no arrow behind
+TEST PASS alongside not caught Playing 0
+TEST PASS glow alongside
+TEST PASS arrow above goose
+TEST PASS touch catches Caught
+TEST PASS glow off after catch
+TEST PASS arrow off after catch
+TEST PASS touch from behind catches
+TEST PASS pickup art
+TEST PASS net projectile art
+TEST PASS corn projectile art
 TEST PASS escaped
 TEST DONE 0
 TEST PASS quit stopped play

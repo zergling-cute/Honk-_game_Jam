@@ -1,6 +1,6 @@
 # HONK! 인수인계 기록
 
-기록 시점: 2026-12-19, 커밋 `6b90dca`(거위 모델·이모티콘·UI 개편) 직후.
+기록 시점: 2026-12-19, 커밋 `b96dcaa`(새 메인·로딩창, 닿아야 잡히는 포획) 직후.
 
 ## 처음 1분에 확인할 것
 
@@ -25,7 +25,8 @@ Unity `6000.3.9f1`, URP `17.3.0`, Input System `1.18.0`, uGUI. 아래 C# 파일�
 | 영역 | 파일 및 현재 동작 |
 |---|---|
 | 씬 | 루트 Sun, Main Camera, HonkGame, Farmer, Goose, Templates (inactive). HUD·경로·거위 모델은 실행 중에 생긴다. 편집 화면의 Goose에는 그물과 별(꺼짐)만 있어 거위가 보이지 않는다. |
-| 진행 | `GameManager.cs`, `HonkTypes.cs`. Ready → Intro → Playing → Caught / Escaped. 농부와 거위 속도 차이를 누적한다. 시작 간격 30, 60 이상 도주. 거리 1 이하(`GameManager.RowReach`, 가로로 나란함)이고 좌우 간격이 레인 폭의 절반 미만일 때(몸이 닿을 때)만 포획한다. 옆 레인이면 나란히 달린다. 나란한 동안 거위 외곽선이 노랑·주황으로 반짝인다(`GooseModel.Glow`, `Resources/Goose/GooseOutline.shader`, FBX Read/Write 사용). 동시에 거위 머리 위에서 화살표가 통통 튄다(`HonkHUD.UpdateCatchArrow`, 코드로 그린 그림). |
+| 진행 | `GameManager.cs`, `HonkTypes.cs`. Ready → Intro → Playing → Caught / Escaped. 농부와 거위 속도 차이를 누적한다. 시작 간격 30, 60 이상 도주. 거리는 0 아래로 내려가지 않는다. 포획 규칙은 아래 행. |
+| 포획 | 거리 1 이하(`GameManager.RowReach`, `SideBySide`)를 사용자는 "가로 라인이 같다"고 부른다. 세로 차선이 아니다. 나란하기만 해서는 잡히지 않고, 좌우 간격이 레인 폭의 절반 미만(몸이 닿음)이어야 잡힌다. 같은 차선에서 뒤따라 붙어도 닿은 것이다. 나란한 동안 거위 외곽선이 노랑·주황으로 반짝이고(`GooseModel.Glow`, `Resources/Goose/GooseOutline.shader`, FBX Read/Write 필요) 머리 위에서 화살표가 튄다(`HonkHUD.UpdateCatchArrow`). |
 | 입력 | `SwipeInput.cs`, `FarmerController.cs`. 아무 키·화면 탭으로 시작, 시작 입력은 소모. 메인 Esc는 설정. 좌우 화면 탭·스와이프, A/D·방향키로 한 칸 이동. 위 스와이프·W·Space·↑ 점프. 슬롯 터치·숫자 1/2/3·숫자패드 즉시 사용. |
 | 월드 | 레인 클래스는 `HonkLanes`(파일 `HonkTypes.cs`). 5레인 중앙 인덱스 2. `TrackSpawner.cs`가 도로·울타리·차선·장애물·아이템을 만들고 정리한다. `FollowCamera.cs`가 화면비와 레인 폭에 맞춘다. |
 | 장애물 | `Obstacle.cs`, `TrackSpawner.cs`, `GooseAI.cs`. 건초 점프, 농부는 수레를 옆으로 피함. 진흙·깃털 감속. 거위는 수레를 점프로 넘으며 날개를 세 번 퍼덕인다. |
@@ -44,7 +45,8 @@ Unity `6000.3.9f1`, URP `17.3.0`, Input System `1.18.0`, uGUI. 아래 C# 파일�
 - **설정** — `Settings.png`를 메인과 일시정지에서 공유하고 같은 컨트롤을 쓴다. 효과음·배경음·진동 모두 토글(모양만, 값은 실행 중 유지). 설정 그림의 흐린 배경은 새 메인 화면으로 다시 합성했다. 인게임 정지 버튼은 메인의 설정 버튼 그림이며 오른쪽 위에 있다.
 - **일시정지** — `Pause.png`의 버튼 영역만 잘라 홈·재개·종료를 표시한다. ▶·X·Esc로 닫으면 3·2·1 후 재개한다.
 - **거리 게이지** — 반투명 눈금 바(`BuildTrack`, 눈금 13개, 가운데가 길다) 위에 농부와 거위 얼굴이 있다. 둘 사이 간격(90~560)이 추격 거리이고, 앞뒤로 엎치락뒤치락하며 뛴다. 따라붙는 쪽 뒤에 바람선이 생긴다. 게임 속 속도 규칙은 바꾸지 않았다.
-- **아직 코드 도트인 것** — 아이템 버튼 3개, 거위 머리 위 별·하트·화살표, 번개, 홈·다시하기 버튼(`Symbol()` 함수).
+- **아이템 그림** — `Resources/Items`의 `Net`·`Megaphone`·`Corn.png`(`ItemArt.cs`). 아이템 버튼, 날아가는 투망·옥수수, 길 위 아이템이 같이 쓴다. 거위에 씌워진 그물은 3D 메시 그대로다.
+- **아직 코드 도트인 것** — 거위 머리 위 별·하트·화살표, 번개, 홈·다시하기 버튼(`Symbol()` 함수). 잡기 화살표는 `ArrowSprite()`가 코드로 그린다. 일시정지 창과 결과 화면 버튼은 새 메인 그림에 맞는 홈·다시하기 그림이 없어 그대로 뒀다.
 
 ### 이모티콘 (`Assets/Honk/Resources/Emoji`)
 
@@ -52,8 +54,9 @@ Unity `6000.3.9f1`, URP `17.3.0`, Input System `1.18.0`, uGUI. 아래 C# 파일�
 
 | 파일 | 쓰는 곳 |
 |---|---|
-| `farmer_smiling` | 거리 게이지, 잡기 성공 결과 |
-| `goose_running` | 거리 게이지, 전력 질주(좌우 반전) |
+| `gauge_farmer` / `gauge_goose` | 거리 게이지(전신 달리기) |
+| `farmer_smiling` | 잡기 성공 결과 |
+| `goose_running` | 전력 질주(좌우 반전) |
 | `goose_laughing` | 놓침 결과, 투망 빗나감 |
 | `goose_teasing` | 투망 빗나감(`goose_laughing`과 번갈아, 1.7초) |
 | `goose_surprised` / `goose_caught` / `goose_corn` | 확성기 / 투망 명중 / 옥수수 유인 (오른쪽) |
@@ -76,8 +79,10 @@ Unity `6000.3.9f1`, URP `17.3.0`, Input System `1.18.0`, uGUI. 아래 C# 파일�
 
 ## 남은 위험과 미확정
 
-- **한 판 길이 (계산값, 플레이 측정 아님)** — 투망 직후 공통 잠금이 풀릴 때 확성기를 쓰면 약 4.5초에 포획된다. 아이템을 안 쓰면 무충돌·무질주여도 약 19초에 놓친다. 조정 후보는 `startDistance`, `startingCharges`, `netDuration`, `megaphoneStunTime`, `breakawayLead`.
+- **닿아야 잡히는 방식의 난이도** — 사람이 플레이해 확인하지 않았다. 거위가 더 빠르면(도주 가속·질주) 나란한 시간이 짧다. 조정 후보는 `RowReach`.
+- **외곽선** — 스텐실을 쓴다. PC 배치 실행에서만 확인했고 모바일 URP 설정·실제 기기에서는 확인하지 않았다.
+- **한 판 길이 (계산값, 플레이 측정 아님)** — 투망 직후 공통 잠금이 풀릴 때 확성기를 쓰면 약 4.5초에 거리를 다 좁힐 수 있다(실제 포획은 몸이 닿아야 한다). 아이템을 안 쓰면 무충돌·무질주여도 약 19초에 놓친다. 조정 후보는 `startDistance`, `startingCharges`, `netDuration`, `megaphoneStunTime`, `breakawayLead`.
 - **게임 속 러버 밴딩** — 거리에 따라 거위 속도를 바꾸는 방식은 제안만 했고, 요청받지 않아 넣지 않았다.
 - **생성 패턴** — 한 줄의 건초·수레는 최대 2개라 최소 3레인은 지나갈 수 있다. 진흙은 이 제한에 포함되지 않는다.
 - **PC 빌드 창** — 기본 크기가 1024×768 가로다. 게임은 가운데 9:16으로 나오고 좌우에 띠가 생긴다. 최종 플랫폼은 미정이다.
-- **검증** — 임시 복사본 플레이 모드 검사 90개 통과. 소리·진동·실제 기기·배포 빌드는 확인하지 않았다. [검증 방법과 한계](verification.md) 참고.
+- **검증** — 임시 복사본 플레이 모드 검사 108개 통과. 소리·진동·실제 기기·배포 빌드는 확인하지 않았다. [검증 방법과 한계](verification.md) 참고.

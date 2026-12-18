@@ -59,13 +59,13 @@ public static class Probe {
  Check(art.texture && art.texture.name=="TitleGoose" && !art.enabled,"goose hidden");
  KeyDown(Key.Q);yield return null;yield return null;Release();yield return null;
  Check(g.State==GameState.Intro && g.Elapsed==0,"intro");
- yield return new WaitForSeconds(.2f);Snap("pop.png");yield return new WaitForSeconds(.11f);Snap("honk.png");
+ yield return new WaitForSeconds(.2f);Snap("pop.png");yield return new WaitForSeconds(.11f);Snap("honk.png");Snap("m_title.png");
  Check(art.enabled && art.transform.localScale.x>.9f && GameObject.Find("MainArt") && GameObject.Find("HonkRay") && !g.IsPlaying,"honking");
- yield return new WaitForSeconds(1f);
+ yield return new WaitForSeconds(1.2f);{var fillRect=(RectTransform)GameObject.Find("Fill").transform;float w0=fillRect.sizeDelta.x;Snap("load1.png");Check(g.State==GameState.Intro&&GameObject.Find("Loading")&&!g.IsPlaying,"loading shows");yield return new WaitForSeconds(.8f);Snap("load2.png");Check(fillRect.sizeDelta.x>w0+100f,"loading fills "+w0+" "+fillRect.sizeDelta.x);}yield return new WaitForSeconds(.9f);
  Debug.Log("TEST KEY "+kb.enabled+" "+(Keyboard.current==kb)+" "+kb.qKey.isPressed+" "+kb.anyKey.wasPressedThisFrame+" "+g.State+" "+g.input.enabled);yield return null;
  Check(g.IsPlaying && !f.IsJumping,"any key Q");Release();yield return null;
  g.ResetRun();KeyDown(Key.Digit1);yield return null;yield return null;
- yield return new WaitForSeconds(1.22f);Check(g.IsPlaying && it.GetCharges(ItemType.Net)==1,"start consumes first key");Release();yield return null;
+ yield return new WaitForSeconds(3.3f);Check(g.IsPlaying && it.GetCharges(ItemType.Net)==1,"start consumes first key");Release();yield return null;
  KeyDown(Key.E);yield return null;yield return null;Release();yield return null;
  Check(!it.Locked && !GameObject.Find("ItemButton"),"no E");
  KeyDown(Key.Digit2);yield return null;yield return null;Release();yield return null;
@@ -83,7 +83,8 @@ public static class Probe {
  while(g.Frozen && Time.realtimeSinceStartup<until){mask|=1<<Mathf.CeilToInt(g.Countdown);yield return null;}
  Check(mask==14 && g.IsPlaying && Time.timeScale==1 && Mathf.Abs(g.Elapsed-elapsed)<.05f && Vector3.Distance(f.transform.position,pos)<.5f,"3 2 1 frozen "+mask);
  g.ResetRun();g.StartRun();yield return null;yield return null;
- GameObject.Find("Pause").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();yield return null;yield return null;
+ {var tc=new Vector3[4];((RectTransform)GameObject.Find("DistanceBar").transform.Find("Track")).GetWorldCorners(tc);var pc=new Vector3[4];((RectTransform)GameObject.Find("Pause").transform).GetWorldCorners(pc);float mid=Camera.main.pixelRect.center.x;Check(Mathf.Abs((tc[0].x+tc[2].x)*.5f-mid)<1f,"gauge centered");var view=Camera.main.pixelRect;float top=view.yMax-pc[2].y,right=view.xMax-pc[2].x;Check(Mathf.Abs(top-right)<1f&&top>0,"pause equal margins "+top+" "+right);Check(pc[0].x>tc[2].x&&pc[0].x>mid,"pause top right clear of gauge "+pc[0].x+" "+tc[2].x);}
+GameObject.Find("Pause").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();yield return null;yield return null;
  Check(g.MenuOpen,"pause button");
  GameObject.Find("Resume").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
  Check(g.Frozen && g.Countdown==3 && g.Elapsed>0 && f.HitCount==0,"resume button");
@@ -199,7 +200,7 @@ public static class Probe {
  yield return Tap(Center("CloseSettings"));Check(!g.TitleSettingsOpen,"close");}
  if(!g.TitleSettingsOpen)yield return Tap(Center("Play"));
  Check(g.State==GameState.Intro && f.Lane==2,"tap intro");
- yield return new WaitForSeconds(1.3f);
+ yield return new WaitForSeconds(3.4f);
  yield return Tap(Center("Pause"));
  Check(g.MenuOpen && GameObject.Find("SoundOff") && GameObject.Find("MusicOff") && GameObject.Find("VibrationOff"),"main to pause");
  Snap("ingame-off.png");yield return null;
@@ -256,8 +257,21 @@ public static class Probe {
  g.ResetRun();g.StartRun();yield return null;it.UseSlot(1);yield return new WaitForSeconds(.45f);Check(react.activeSelf && Art(react)=="goose_surprised","megaphone reaction");Snap("r_mega.png");
  yield return new WaitForSeconds(1f);Check(!react.activeSelf,"reaction ends");
  g.ResetRun();g.StartRun();c.sprintChance=1;c.sprintInterval=.2f;g.ResetRun();g.StartRun();yield return new WaitForSeconds(.75f);Snap("r_sprint.png");c.sprintChance=0;c.sprintInterval=4;
- g.ResetRun();g.StartRun();yield return null;dist.SetValue(g,0f);yield return null;yield return null;Snap("r_caught.png");
- g.ResetRun();g.StartRun();yield return null;dist.SetValue(g,65f);yield return null;yield return null;Snap("r_escaped.png");Check(g.State==GameState.Escaped,"escaped");
+ {var keep=c.gooseLaneChangeInterval;c.gooseLaneChangeInterval=999;g.ResetRun();g.StartRun();yield return null;
+var lane=typeof(GooseAI).GetProperty("Lane");var lines=a.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(x=>x.name=="Outline").ToArray();
+Check(lines.Length>0,"outline built "+lines.Length);
+typeof(GameManager).GetProperty("Distance").SetValue(g,6f);yield return new WaitForSeconds(.11f);Check(f.Lane==a.Lane&&lines.All(x=>!x.enabled),"no glow behind in same lane");Check(!GameObject.Find("CatchArrow"),"no arrow behind");
+lane.SetValue(a,3);yield return new WaitForSeconds(.5f);dist.SetValue(g,0f);yield return new WaitForSeconds(.2f);
+Check(g.State==GameState.Playing&&g.SideBySide,"alongside not caught "+g.State+" "+g.Distance);Check(lines.All(x=>x.enabled),"glow alongside");var arrow=GameObject.Find("CatchArrow");Check(arrow&&arrow.transform.position.y>Camera.main.WorldToScreenPoint(a.transform.position).y&&Mathf.Abs(arrow.transform.position.x-Camera.main.WorldToScreenPoint(a.transform.position).x)<3f,"arrow above goose");Snap("glow.png");
+lane.SetValue(a,f.Lane);yield return new WaitForSeconds(.5f);Check(g.State==GameState.Caught,"touch catches "+g.State);Check(lines.All(x=>!x.enabled),"glow off after catch");Check(!GameObject.Find("CatchArrow"),"arrow off after catch");
+g.ResetRun();g.StartRun();yield return null;dist.SetValue(g,0f);yield return null;yield return null;Check(g.State==GameState.Caught,"touch from behind catches");c.gooseLaneChangeInterval=keep;}
+g.ResetRun();g.StartRun();yield return null;dist.SetValue(g,0f);yield return null;yield return null;Snap("r_caught.png");
+ {var trackT=Object.FindAnyObjectByType<TrackSpawner>();g.ResetRun();g.StartRun();yield return null;var made=new System.Collections.Generic.List<ItemPickup>();int n=0;
+foreach(var tpl in new[]{trackT.netPickup,trackT.megaphonePickup,trackT.cornPickup}){var o=Object.Instantiate(tpl,new Vector3((n-1)*2.5f,0f,f.transform.position.z+9f),Quaternion.identity);o.gameObject.SetActive(true);made.Add(o);n++;}
+yield return null;yield return null;Check(made.All(x=>x.visual.Find("Art")&&x.visual.Find("Art").GetComponent<SpriteRenderer>().sprite),"pickup art");Snap("pickups.png");foreach(var o in made)Object.Destroy(o.gameObject);
+g.ResetRun();g.StartRun();yield return null;it.UseSlot(0);yield return new WaitForSeconds(.22f);var pr=Object.FindAnyObjectByType<ItemProjectile>();Check(pr&&pr.art&&pr.art.GetComponent<SpriteRenderer>(),"net projectile art");Snap("fly_net.png");yield return new WaitForSeconds(1f);
+g.ResetRun();g.StartRun();yield return null;it.UseSlot(2);yield return new WaitForSeconds(.22f);pr=Object.FindAnyObjectByType<ItemProjectile>();Check(pr&&pr.art,"corn projectile art");Snap("fly_corn.png");yield return new WaitForSeconds(1f);}
+g.ResetRun();g.StartRun();yield return null;dist.SetValue(g,65f);yield return null;yield return null;Snap("r_escaped.png");Check(g.State==GameState.Escaped,"escaped");
  g.ResetRun();yield return null;yield return null;
  Debug.Log("TEST DONE "+failures);
  SessionState.SetBool("QuitTest",true);

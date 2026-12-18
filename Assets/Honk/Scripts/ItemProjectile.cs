@@ -20,6 +20,8 @@ namespace Honk
         Vector3 baseScale;
         bool launched;
         [System.NonSerialized] public bool unfoldNet;
+        [System.NonSerialized] public Transform art;
+        float roll;
 
         public void Launch(Vector3 start, Func<Vector3> targetGetter, float flightTime, float arcHeight, Action arrive)
         {
@@ -45,7 +47,14 @@ namespace Honk
             p.y += arc * 4f * k * (1f - k);
             transform.position = p;
 
-            if (unfoldNet)
+            if (art)
+            {
+                // 그림은 눌리거나 비틀리지 않게 고르게 키우고, 화면에서만 돌린다.
+                if (unfoldNet) transform.localScale = baseScale * Mathf.SmoothStep(0.35f, 1f, k * 1.8f);
+                else roll += spinSpeed * Time.deltaTime;
+                ItemArt.Face(art, roll);
+            }
+            else if (unfoldNet)
             {
                 float spread = Mathf.SmoothStep(0.25f, 1f, k * 1.8f);
                 transform.localScale = Vector3.Scale(baseScale, new Vector3(spread, 0.45f + 0.3f * k, spread));

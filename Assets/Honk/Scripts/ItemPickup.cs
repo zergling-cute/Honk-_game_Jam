@@ -9,6 +9,12 @@ namespace Honk
         public Transform visual;
 
         float seed;
+        Transform art;
+
+        void Awake()
+        {
+            if (visual) art = ItemArt.Attach(visual, type, 1.7f);
+        }
 
         void OnEnable()
         {
@@ -18,7 +24,8 @@ namespace Honk
         void Update()
         {
             if (!visual) return;
-            visual.Rotate(0f, 120f * Time.deltaTime, 0f, Space.World);
+            if (art) ItemArt.Face(art, Mathf.Sin((Time.time + seed) * 2f) * 8f);
+            else visual.Rotate(0f, 120f * Time.deltaTime, 0f, Space.World);
             visual.localPosition = new Vector3(0f, 1f + Mathf.Sin((Time.time + seed) * 3f) * 0.15f, 0f);
         }
 
