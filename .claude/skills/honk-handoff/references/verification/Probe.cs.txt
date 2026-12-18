@@ -1,0 +1,190 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using Honk;
+[InitializeOnLoad]
+public static class Probe {
+ static Probe(){EditorApplication.playModeStateChanged+=s=>{if(s==PlayModeStateChange.EnteredEditMode && SessionState.GetBool("QuitTest",false)){Debug.Log("TEST PASS quit stopped play");EditorApplication.Exit(0);}};}
+ public static void Begin(){EditorApplication.delayCall+=()=>{EditorSceneManager.OpenScene("Assets/Honk/Generated/HonkPrototype.unity"); Debug.Log("TEST ENTER");EditorApplication.isPlaying=true;};}
+ [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+ static void Started(){Debug.Log("TEST START");Object.FindAnyObjectByType<GameManager>().StartCoroutine(Run());}
+ static int failures;
+ static void Check(bool b,string msg){Debug.Log("TEST "+(b?"PASS ":"FAIL ")+msg);if(!b)failures++;}
+ static object Call(object o,string name,params object[] args)=>o.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(o,args);
+ static void Snap(string path){
+ var camera=Camera.main;
+ var canvas=Object.FindAnyObjectByType<HonkHUD>().GetComponentInChildren<Canvas>();
+ var target=new RenderTexture(540,960,24);
+ camera.targetTexture=target;canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=camera;canvas.planeDistance=1;
+ Canvas.ForceUpdateCanvases();
+ Call(Object.FindAnyObjectByType<HonkHUD>(),"LateUpdate");
+ camera.Render();RenderTexture.active=target;
+ var tex=new Texture2D(540,960,TextureFormat.RGB24,false);tex.ReadPixels(new Rect(0,0,540,960),0,0);tex.Apply();
+ System.IO.File.WriteAllBytes(path,tex.EncodeToPNG());RenderTexture.active=null;camera.targetTexture=null;canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+ Object.Destroy(tex);Object.Destroy(target);
+ }
+ static IEnumerator Run(){
+ yield return null; yield return null;
+ Time.captureDeltaTime=1f/60;
+ var g=Object.FindAnyObjectByType<GameManager>();var f=g.farmer;var a=g.goose;var it=g.items;var t=g.track;var c=g.config;
+ Snap("warm.png");
+ c.safeStartLength=100;
+ InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+ InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+ var kb=InputSystem.AddDevice<Keyboard>();kb.MakeCurrent();InputSystem.EnableDevice(kb);
+ yield return null;
+ void KeyDown(Key key){InputSystem.QueueStateEvent(kb,new KeyboardState(key));}
+ void Release(){InputSystem.QueueStateEvent(kb,new KeyboardState());}
+ Snap("ready.png");
+ var art=GameObject.Find("RestingFace").GetComponent<UnityEngine.UI.RawImage>();
+ Check(art.texture && art.texture.name=="HonkClosed","closed");
+ KeyDown(Key.Q);yield return null;yield return null;Release();yield return null;
+ Check(g.State==GameState.Intro && g.Elapsed==0,"intro");
+ yield return new WaitForSeconds(.31f);Snap("honk.png");
+ Check(!art.enabled && GameObject.Find("MainArt") && GameObject.Find("HonkRay") && !g.IsPlaying,"honking");
+ yield return new WaitForSeconds(1f);
+ Debug.Log("TEST KEY "+kb.enabled+" "+(Keyboard.current==kb)+" "+kb.qKey.isPressed+" "+kb.anyKey.wasPressedThisFrame+" "+g.State+" "+g.input.enabled);yield return null;
+ Check(g.IsPlaying && !f.IsJumping,"any key Q");Release();yield return null;
+ g.ResetRun();KeyDown(Key.Digit1);yield return null;yield return null;
+ yield return new WaitForSeconds(1.22f);Check(g.IsPlaying && it.GetCharges(ItemType.Net)==1,"start consumes first key");Release();yield return null;
+ KeyDown(Key.E);yield return null;yield return null;Release();yield return null;
+ Check(!it.Locked && !GameObject.Find("ItemButton"),"no E");
+ KeyDown(Key.Digit2);yield return null;yield return null;Release();yield return null;
+ Check(it.GetCharges(ItemType.Megaphone)==0 && it.Locked,"instant key");
+ Check(a.IsStunned && !Object.FindAnyObjectByType<ItemProjectile>() && GameObject.Find("StartledGoose"),"instant shout no projectile");
+ yield return new WaitForSeconds(.3f);Snap("reaction.png");
+ KeyDown(Key.Escape);yield return null;yield return null;Release();yield return null;
+ Check(g.MenuOpen && Time.timeScale==0 && GameObject.Find("Resume") && GameObject.Find("Quit"),"esc pause");
+ float elapsed=g.Elapsed; var pos=f.transform.position; Snap("pause.png");
+ KeyDown(Key.Escape);yield return null;yield return null;Release();yield return null;
+ Check(g.Countdown>2 && !g.IsPlaying,"resume countdown");
+ KeyDown(Key.Digit3);yield return null;Release();yield return null;
+ float until=Time.realtimeSinceStartup+20;
+ int mask=0;
+ while(g.Frozen && Time.realtimeSinceStartup<until){mask|=1<<Mathf.CeilToInt(g.Countdown);yield return null;}
+ Check(mask==14 && g.IsPlaying && Time.timeScale==1 && Mathf.Abs(g.Elapsed-elapsed)<.05f && Vector3.Distance(f.transform.position,pos)<.5f,"3 2 1 frozen "+mask);
+ g.ResetRun();g.StartRun();yield return null;yield return null;
+ GameObject.Find("Pause").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();yield return null;yield return null;
+ Check(g.MenuOpen,"pause button");
+ GameObject.Find("Resume").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+ Check(g.Frozen && g.Countdown==3 && g.Elapsed>0 && f.HitCount==0,"resume button");
+ g.ResetRun();g.StartRun();yield return null;
+ GameObject.Find("Slot2").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+ Check(it.GetCharges(ItemType.Corn)==0,"slot fires corn");
+ yield return new WaitForSeconds(.76f);Snap("lure.png");
+ Check(a.IsEating,"corn hit");
+ g.ToggleMenu();yield return null;yield return null;
+ GameObject.Find("Home").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();yield return null;yield return null;
+ Check(g.State==GameState.Ready && g.Elapsed==0 && !g.Frozen && !it.Locked && !a.IsEating && it.GetCharges(ItemType.Corn)==1 && GameObject.Find("StartPanel"),"home reset");
+ g.StartRun();yield return null;
+ var hit=(Obstacle)Call(t,"SpawnObstacle",t.cart,2,f.transform.position.z+.2f);
+ yield return new WaitForSeconds(.08f);
+ Check(f.HitCount>0 && GameObject.Find("DamageEdge").GetComponent<UnityEngine.UI.Image>().color.a>.1f,"red hit");Snap("damage.png");
+ g.ResetRun();g.StartRun();c.sprintChance=0f;typeof(GameManager).GetProperty("Elapsed").SetValue(g,8.1f);float before=g.Distance;yield return new WaitForSeconds(.3f);
+ Check(Mathf.Approximately(a.CurrentSpeed-c.farmerSpeed,3f) && g.Distance>before && a.BreakingAway && GameObject.Find("Breakaway"),"breakaway");Snap("escape.png");
+ it.UseSlot(0);yield return new WaitForSeconds(.7f);Check(!a.BreakingAway && !GameObject.Find("Breakaway"),"reset on hit");
+ Snap("catchnet.png");
+ typeof(GameManager).GetProperty("Distance").SetValue(g,0f);yield return null;yield return null;
+ Check(GameObject.Find("Home") && GameObject.Find("Retry"),"result buttons");
+ Check(g.State==GameState.Caught && GameObject.Find("ResultPanel").transform.childCount==3,"clear no stars");Snap("clear.png");
+ Check(c.sprintInterval==4 && c.sprintDuration==1.35f && c.sprintLead==10,"sprint settings");
+ g.ResetRun();g.StartRun();c.sprintChance=1; c.sprintInterval=.2f;g.ResetRun();g.StartRun();
+ yield return new WaitForSeconds(.1f);Check(!a.IsSprinting,"grace");
+ yield return new WaitForSeconds(.45f);
+ Check(a.IsSprinting && a.CurrentSpeed>=22 && GameObject.Find("SprintFace"),"sprint start");Snap("sprint.png");
+ g.ToggleMenu();var progress=a.SprintProgress;yield return null;yield return null;
+ Check(a.IsSprinting && a.SprintProgress==progress,"sprint pause");
+ g.ResetRun();g.StartRun();yield return null;Check(!a.IsSprinting,"reset");
+ yield return new WaitForSeconds(.35f);Check(a.IsSprinting,"second sprint");it.UseSlot(1);yield return null;yield return null;
+ Check(!a.IsSprinting && a.IsStunned && !GameObject.Find("SprintFace"),"cancel sprint");
+ yield return new WaitForSeconds(.5f);Check(!a.IsSprinting,"no sprint during stun");
+ g.ResetRun();g.StartRun();yield return new WaitForSeconds(1.63f);
+ Check(!a.IsSprinting && !GameObject.Find("SprintFace"),"sprint expires");
+ g.ResetRun();g.StartRun();c.sprintChance=0;yield return new WaitForSeconds(.7f);Check(!a.IsSprinting,"zero chance");
+ c.sprintInterval=4;c.sprintChance=0;c.gooseLaneChangeInterval=10;
+ g.ResetRun();g.StartRun();yield return null;
+ var cart=(Obstacle)Call(t,"SpawnObstacle",t.cart,2,a.transform.position.z+5f);
+ var nearCart=(Obstacle)Call(t,"SpawnObstacle",t.cart,1,7f);
+ Check(cart.visual.GetComponent<MeshFilter>().sharedMesh.vertexCount>500,"cart mesh");
+ var wing=a.visual.Find("WingR");Vector3 folded=wing.localPosition;float minWing=10,maxWing=0;float peak=0;bool clear=true;
+ for(int i=0;i<50;i++){yield return null;var q=a.transform.position;peak=Mathf.Max(peak,q.y);if(Mathf.Abs(q.z-cart.Z)<1.1f && q.y<2f)clear=false;minWing=Mathf.Min(minWing,wing.localPosition.y);maxWing=Mathf.Max(maxWing,wing.localPosition.y);if(i==25)Snap("cart.png");if(i==31)Snap("flap.png");}
+ Check(maxWing-minWing>0.8f && Vector3.Distance(wing.localPosition,folded)<.01f,"wing beats + fold");
+ Check(clear && peak>2.8f && a.Lane==2 && a.transform.position.y<.1f && !cart.Knocked,"jump "+peak);
+ foreach(float speed in new[]{5.75f,22f}){
+ g.ResetRun();g.StartRun();yield return null;
+ c.gooseSpeed=speed;
+ var wagon=(Obstacle)Call(t,"SpawnObstacle",t.cart,2,a.transform.position.z+5f);
+ bool passed=true;float high=0;
+ for(int i=0;i<110 && a.transform.position.z<wagon.Z+4;i++){yield return null;var q=a.transform.position;high=Mathf.Max(high,q.y);if(Mathf.Abs(q.z-wagon.Z)<1.1f && q.y<1.9f)passed=false;}
+ Check(passed && high>2.8f && a.transform.position.y<.1f,"speed "+speed);
+ }
+ c.gooseSpeed=11.5f;
+ foreach(var type in new[]{0,1,2}){
+ g.ResetRun();g.StartRun();yield return null;
+ var obstacle=(Obstacle)Call(t,"SpawnObstacle",t.cart,2,a.transform.position.z+0.3f);
+ if(type==0)a.ApplyNet();else if(type==1)a.ApplyMegaphone();else a.ApplyCorn(2);
+ yield return new WaitForSeconds(.25f);
+ Check(!obstacle.Knocked && a.IsStunned==(type==1),"cart immunity "+type);
+ }
+ g.ResetRun();g.StartRun();yield return null;
+ var hay=(Obstacle)Call(t,"SpawnObstacle",t.hayBale,2,a.transform.position.z+.2f);a.ApplyCorn(2);
+ yield return new WaitForSeconds(.25f);Check(!hay.Knocked && !a.IsStunned,"corn hay");
+ g.ResetRun();g.StartRun();yield return null;
+ var touch=InputSystem.AddDevice<Touchscreen>();touch.MakeCurrent();InputSystem.EnableDevice(touch);
+ int id=0;
+ void Finger(Vector2 pos,UnityEngine.InputSystem.TouchPhase phase){InputSystem.QueueStateEvent(touch,new TouchState{touchId=id,phase=phase,position=pos});}
+ IEnumerator Tap(Vector2 pos){id++;Finger(pos,UnityEngine.InputSystem.TouchPhase.Began);yield return null;yield return null;Finger(pos,UnityEngine.InputSystem.TouchPhase.Ended);yield return null;yield return null;}
+ Debug.Log("TEST screen "+Screen.width+" "+Screen.height);
+ yield return Tap(new Vector2(Screen.width*.25f,Screen.height*.5f));Check(f.Lane==1,"left "+f.Lane);
+ yield return Tap(new Vector2(Screen.width*.75f,Screen.height*.5f));Check(f.Lane==2,"right "+f.Lane);
+ var slot=(RectTransform)GameObject.Find("Slot2").transform;
+ yield return Tap(slot.TransformPoint(slot.rect.center));Check(f.Lane==2 && it.GetCharges(ItemType.Corn)==0,"slot tap "+f.Lane+" "+it.GetCharges(ItemType.Corn));
+ id++;Finger(new Vector2(150,150),UnityEngine.InputSystem.TouchPhase.Began);yield return null;yield return null;Finger(new Vector2(150,320),UnityEngine.InputSystem.TouchPhase.Moved);yield return null;yield return null;Finger(new Vector2(150,320),UnityEngine.InputSystem.TouchPhase.Ended);yield return null;Check(f.IsJumping && f.Lane==2,"swipe jump");
+ yield return Tap(GameObject.Find("Pause").transform.position);Check(g.MenuOpen && f.Lane==2,"pause tap");
+ g.ResetRun();yield return null;yield return null;
+ Check(art.enabled && art.texture.name=="HonkClosed","closed reset");
+ Vector2 Center(string name){var r=(RectTransform)GameObject.Find(name).transform;return r.TransformPoint(r.rect.center);}
+ yield return Tap(Center("Settings"));
+ Check(g.TitleSettingsOpen,"settings");
+ if(g.TitleSettingsOpen){
+ var sound=GameObject.Find("Sound").GetComponent<UnityEngine.UI.Slider>();var music=GameObject.Find("Music").GetComponent<UnityEngine.UI.Slider>();
+ Snap("defaults.png");yield return null;yield return null;
+ Vector2 At(UnityEngine.UI.Slider slider,float v){var rect=(RectTransform)slider.handleRect.parent;return rect.TransformPoint(new Vector2(Mathf.Lerp(rect.rect.xMin,rect.rect.xMax,v),0));}
+ yield return Tap(At(sound,.25f));Check(Mathf.Abs(sound.value-.25f)<.04f && Mathf.Abs(music.value-.55f)<.01f,"sound tap "+sound.value);
+ id++;Finger(At(music,.55f),UnityEngine.InputSystem.TouchPhase.Began);yield return null;yield return null;Finger(At(music,.89f),UnityEngine.InputSystem.TouchPhase.Moved);yield return null;yield return null;Finger(At(music,.89f),UnityEngine.InputSystem.TouchPhase.Ended);yield return null;yield return null;
+ Check(Mathf.Abs(music.value-.89f)<.05f,"music drag "+music.value);
+ yield return Tap(Center("Vibration"));Check(GameObject.Find("VibrationOff")!=null,"vibration off");
+ Snap("settings.png");yield return null;yield return null;
+ yield return Tap(Center("CloseSettings"));Check(!g.TitleSettingsOpen,"close");}
+ if(!g.TitleSettingsOpen)yield return Tap(Center("Play"));
+ Check(g.State==GameState.Intro && f.Lane==2,"tap intro");
+ yield return new WaitForSeconds(1.3f);
+ yield return Tap(Center("Pause"));
+ var fx=GameObject.Find("Sound").GetComponent<UnityEngine.UI.Slider>();
+ var bgm=GameObject.Find("Music").GetComponent<UnityEngine.UI.Slider>();
+ Check(g.MenuOpen && fx.value<.4f && bgm.value>.8f && GameObject.Find("VibrationOff"),"main to pause");
+ var time=g.Elapsed;
+ yield return Tap(Center("Sound")); yield return Tap(Center("Music"));yield return Tap(Center("Vibration"));
+ Check(Mathf.Abs(fx.value-.5f)<.04f && Mathf.Abs(bgm.value-.5f)<.04f && !GameObject.Find("VibrationOff") && g.MenuOpen && g.Elapsed==time,"pause edits frozen");
+ Snap("ingame-settings.png");yield return null;yield return null;
+ yield return Tap(Center("CloseSettings"));Check(!g.MenuOpen && g.Countdown>2f,"pause X countdown");
+ g.ToggleMenu();yield return null;yield return null;yield return Tap(Center("Home"));yield return null;yield return null;
+ Check(g.State==GameState.Ready && !g.Frozen,"pause home");
+ yield return Tap(Center("Settings"));Check(Mathf.Abs(GameObject.Find("Music").GetComponent<UnityEngine.UI.Slider>().value-.5f)<.04f && !GameObject.Find("VibrationOff") && !GameObject.Find("PauseActions"),"pause to main");
+ yield return Tap(Center("CloseSettings"));
+ g.ResetRun();yield return null;yield return null;yield return Tap(Center("Settings"));Check(g.TitleSettingsOpen && Mathf.Abs(fx.value-.5f)<.04f && !GameObject.Find("VibrationOff") && Mathf.Abs(bgm.value-.5f)<.04f,"settings retained");
+ KeyDown(Key.A);yield return null;yield return null;Release();yield return null;Check(g.TitleSettingsOpen && g.State==GameState.Ready,"settings block start");
+ yield return Tap(Center("CloseSettings"));yield return null;
+ Debug.Log("TEST DONE "+failures);
+ SessionState.SetBool("QuitTest",true);
+ yield return Tap(Center("ExitGame"));yield return null;
+ InputSystem.RemoveDevice(touch);
+ InputSystem.RemoveDevice(kb);
+ yield return new WaitForSecondsRealtime(1f);Debug.Log("TEST FAIL quit"); EditorApplication.Exit(1);
+ }
+}

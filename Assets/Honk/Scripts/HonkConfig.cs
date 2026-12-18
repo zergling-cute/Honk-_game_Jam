@@ -6,6 +6,10 @@ namespace Honk
     [CreateAssetMenu(menuName = "Honk/Config", fileName = "HonkConfig")]
     public class HonkConfig : ScriptableObject
     {
+        [Header("시작 로고")]
+        [Tooltip("거위가 입을 여는 순간 재생할 효과음 (선택)")]
+        public AudioClip introHonk;
+
         [Header("레인")]
         public float laneWidth = 2.5f;
         [Tooltip("레인 이동에 걸리는 시간(초)")]
@@ -25,13 +29,25 @@ namespace Honk
         public float gooseSpeed = 11.5f;
         [Tooltip("시간이 지날수록 초당 늘어나는 거위 속도. 아이템을 써야만 잡을 수 있게 만든다.")]
         public float gooseSpeedRamp = 0.02f;
+        [Min(0f), Tooltip("피격 없이 이 시간이 지나면 거위가 가속합니다.")]
+        public float breakawayDelay = 8f;
+        [Min(0f), Tooltip("도주 중 농부의 기본 속도보다 빠른 최소 속도 차이")]
+        public float breakawayLead = 3f;
+
+        [Header("거위 전력 질주")]
+        [Min(0.1f)] public float sprintInterval = 4f;
+        [Range(0f, 1f)] public float sprintChance = 0.4f;
+        [Min(0.1f)] public float sprintDuration = 1.35f;
+        [Min(0f)] public float sprintLead = 10f;
+
+        [Header("거위 이동")]
         public float gooseLaneChangeInterval = 1.8f;
         public float gooseLookAhead = 7f;
         public float gooseHopHeight = 1.2f;
         public float gooseHopDuration = 0.5f;
         public float gooseHopTrigger = 2.5f;
-        [Tooltip("옥수수에 끌려가다 장애물에 부딪혔을 때 멈추는 시간(초)")]
-        public float gooseObstacleStunTime = 1.2f;
+        [Min(2.5f), Tooltip("수레 중심에서 거위가 뛰어오르는 높이")]
+        public float cartJumpHeight = 2.9f;
         [Tooltip("거위가 깃털 뭉치를 떨어뜨리는 간격(초)")]
         public float gooseDropInterval = 6f;
         public float gooseVisualOffset = 1f;
@@ -42,6 +58,10 @@ namespace Honk
         public float dangerDistance = 10f;
         [Tooltip("이 시간 안에 잡으면 별 하나 추가(초)")]
         public float parTime = 60f;
+
+        [Header("아이템 공통")]
+        [Min(0f), Tooltip("명중 시점부터 모든 아이템 사용 잠금 시간(초)")]
+        public float itemHitLockTime = 3f;
 
         [Header("투망")]
         public float netSpeedMultiplier = 0.5f;
@@ -54,7 +74,7 @@ namespace Honk
 
         [Header("옥수수")]
         public float cornEatTime = 0.6f;
-        [Tooltip("옥수수 레인에 붙잡혀 장애물을 피하지 않는 시간(초)")]
+        [Tooltip("옥수수 레인에 머무르는 시간(초)")]
         public float cornLureTime = 2.5f;
         public float cornCooldown = 1f;
 

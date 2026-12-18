@@ -22,18 +22,25 @@ MonoBehaviour:
   slowZoneTime: 1
   gooseSpeed: 11.5
   gooseSpeedRamp: 0.02
+  breakawayDelay: 8
+  breakawayLead: 3
+  sprintInterval: 4
+  sprintChance: 0.4
+  sprintDuration: 1.35
+  sprintLead: 10
   gooseLaneChangeInterval: 1.8
   gooseLookAhead: 7
   gooseHopHeight: 1.2
   gooseHopDuration: 0.5
   gooseHopTrigger: 2.5
-  gooseObstacleStunTime: 1.2
+  cartJumpHeight: 2.9
   gooseDropInterval: 6
   gooseVisualOffset: 1
   startDistance: 30
   escapeDistance: 60
   dangerDistance: 10
   parTime: 60
+  itemHitLockTime: 3
   netSpeedMultiplier: 0.5
   netDuration: 3
   netCooldown: 1

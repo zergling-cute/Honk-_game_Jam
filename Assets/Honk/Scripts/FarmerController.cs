@@ -13,12 +13,13 @@ namespace Honk
         [Tooltip("모델이 들어가는 자식 오브젝트. 달리기/넘어짐 연출에 쓴다.")]
         public Transform visual;
 
-        public int Lane { get; private set; } = 1;
+        public int Lane { get; private set; } = HonkLanes.Center;
         public float CurrentSpeed { get; private set; }
         public int HitCount { get; private set; }
         public bool IsJumping => jumpT >= 0f;
         public bool IsStumbling => Time.time < stumbleUntil;
 
+        public event System.Action<float> OnDamage;
         float xVelocity;
         float jumpT = -1f;
         float stumbleUntil;
@@ -40,7 +41,7 @@ namespace Honk
 
         public void ResetFarmer()
         {
-            Lane = 1;
+            Lane = HonkLanes.Center;
             jumpT = -1f;
             stumbleUntil = 0f;
             slowUntil = 0f;
@@ -69,6 +70,7 @@ namespace Honk
 
         void Update()
         {
+            if (game.Frozen) return;
             float dt = Time.deltaTime;
 
             float speed = 0f;
@@ -142,12 +144,14 @@ namespace Honk
 
             if (obstacle.kind == ObstacleKind.Slow)
             {
+                OnDamage?.Invoke(0.55f);
                 slowUntil = Time.time + config.slowZoneTime;
                 return;
             }
 
             obstacle.Knock();
             HitCount++;
+            OnDamage?.Invoke(1f);
             stumbleUntil = Time.time + config.stumbleTime;
             jumpT = -1f;
             game.Notify("쿵! 넘어졌다");

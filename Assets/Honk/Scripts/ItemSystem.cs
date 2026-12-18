@@ -19,27 +19,104 @@ namespace Honk
 
         [Header("투사체 원본 (씬 안의 비활성 오브젝트)")]
         public ItemProjectile netProjectile;
-        public ItemProjectile megaphoneWave;
         public ItemProjectile cornProjectile;
 
         readonly int[] charges = new int[3];
         readonly float[] readyAt = new float[3];
 
-        public int Selected { get; private set; }
         public event Action OnChanged;
+
+        public event Action OnShout;
+        public event Action<ItemType> OnHit;
+        Mesh castNet;
+        Material cord, rim;
+
+        void Awake()
+        {
+            if (!netProjectile || !goose.netVisual) return;
+            var source = netProjectile.GetComponentInChildren<MeshRenderer>(true).sharedMaterial;
+            cord = new Material(source) { color = new Color32(255, 228, 156, 255) };
+            rim = new Material(source) { color = new Color32(40, 69, 92, 255) };
+            castNet = BuildCastNet();
+            AttachNet(netProjectile.transform, 1.45f, 0f);
+            AttachNet(goose.netVisual.transform, 1.08f, 0.1f);
+            if (game.track.netPickup) AttachNet(game.track.netPickup.visual, 0.76f, -0.5f);
+        }
+
+        void AttachNet(Transform root, float scale, float offset)
+        {
+            foreach (Transform old in root) old.gameObject.SetActive(false);
+            var shape = new GameObject("CastNet", typeof(MeshFilter), typeof(MeshRenderer));
+            shape.transform.SetParent(root, false);
+            shape.transform.localPosition = Vector3.up * offset;
+            shape.transform.localScale = Vector3.one * scale;
+            shape.GetComponent<MeshFilter>().sharedMesh = castNet;
+            shape.GetComponent<MeshRenderer>().sharedMaterials = new[] { cord, rim };
+        }
+
+        // Stagger the knots on successive rings to create an open diamond weave.
+        static Mesh BuildCastNet()
+        {
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new[] { new System.Collections.Generic.List<int>(), new System.Collections.Generic.List<int>() };
+            void Strand(Vector3 a, Vector3 b, float width, int material)
+            {
+                int start = vertices.Count;
+                var frame = Quaternion.FromToRotation(Vector3.forward, b - a);
+                var indices = triangles[material];
+                for (int i = 0; i < 5; i++)
+                {
+                    float theta = i * Mathf.PI * 0.5f;
+                    Vector3 side = frame * new Vector3(Mathf.Cos(theta), Mathf.Sin(theta), 0f) * width;
+                    vertices.Add(a + side);
+                    vertices.Add(b + side);
+                    if (i == 0) continue;
+                    int j = start + 2 * i;
+                    indices.Add(j - 2); indices.Add(j); indices.Add(j - 1);
+                    indices.Add(j); indices.Add(j + 1); indices.Add(j - 1);
+                }
+            }
+            Vector3 Knot(int row, int index)
+            {
+                float angle = (index + row * 0.5f) * Mathf.PI / 6f;
+                float r = Mathf.Sin(row * Mathf.PI / 10f);
+                return new Vector3(r * Mathf.Cos(angle), 1.5f * Mathf.Cos(row * Mathf.PI / 10f), r * Mathf.Sin(angle));
+            }
+            for (int i = 0; i < 12; i++)
+            {
+                for (int row = 1; row <= 5; row++)
+                {
+                    Strand(Knot(row, i), Knot(row - 1, i), 0.031f, 0);
+                    if (row > 1) Strand(Knot(row, i), Knot(row - 1, i + 1), 0.031f, 0);
+                }
+                var edge = Knot(5, i);
+                Strand(edge, Knot(5, i + 1), 0.054f, 1);
+                Strand(edge - Vector3.up * 0.07f, edge + Vector3.up * 0.09f, 0.11f, 1);
+            }
+            var mesh = new Mesh { name = "Weighted cast net", subMeshCount = 2 };
+            mesh.SetVertices(vertices);
+            for (int i = 0; i < 2; i++) mesh.SetTriangles(triangles[i], i);
+            mesh.RecalculateNormals();
+            return mesh;
+        }
+
+        void OnDestroy()
+        {
+            if (castNet) Destroy(castNet);
+            if (cord) Destroy(cord);
+            if (rim) Destroy(rim);
+        }
 
         void OnEnable()
         {
             if (!input) return;
-            input.OnUseItem += UseSelected;
-            input.OnSelectSlot += Select;
+            input.OnSelectSlot += UseSlot;
         }
 
         void OnDisable()
         {
             if (!input) return;
-            input.OnUseItem -= UseSelected;
-            input.OnSelectSlot -= Select;
+            input.OnSelectSlot -= UseSlot;
         }
 
         public static string Name(ItemType type)
@@ -52,14 +129,23 @@ namespace Honk
             }
         }
 
+        ItemProjectile flying;
+        float unlockAt;
+        float lockDuration;
+        public bool Locked => flying || Time.time < unlockAt;
+        public float Lock01 => flying ? 1f :
+            Mathf.Clamp01((unlockAt - Time.time) / Mathf.Max(0.001f, lockDuration));
+
         public void ResetItems()
         {
+            if (flying) Destroy(flying.gameObject);
+            flying = null;
+            unlockAt = 0f;
             for (int i = 0; i < charges.Length; i++)
             {
                 charges[i] = config.startingCharges;
                 readyAt[i] = 0f;
             }
-            Selected = 0;
             OnChanged?.Invoke();
         }
 
@@ -92,113 +178,75 @@ namespace Honk
                 return;
             }
             charges[i]++;
-            if (charges[Selected] == 0) Selected = i;
             game.Notify(Name(type) + " 획득!");
             OnChanged?.Invoke();
         }
 
-        public void Select(int index)
+        public void UseSlot(int index)
         {
-            if (index < 0 || index >= charges.Length) return;
-            Selected = index;
-            OnChanged?.Invoke();
-        }
+            if (!game.IsPlaying || Locked || index < 0 || index >= charges.Length) return;
+            if (charges[index] <= 0 || Time.time < readyAt[index]) return;
+            var type = (ItemType)index;
+            if (type != ItemType.Megaphone && !Launch(type)) return;
 
-        public void UseSelected()
-        {
-            if (!game.IsPlaying) return;
-
-            int i = Selected;
-            var type = (ItemType)i;
-
-            if (charges[i] <= 0)
+            charges[index]--;
+            readyAt[index] = Time.time + CooldownOf(type);
+            if (type == ItemType.Megaphone)
             {
-                game.Notify(Name(type) + " 없음! 길에서 주워라");
-                return;
-            }
-            if (Time.time < readyAt[i])
-            {
-                game.Notify("아직 준비 중");
-                return;
-            }
-
-            charges[i]--;
-            readyAt[i] = Time.time + CooldownOf(type);
-            Launch(type);
-
-            if (charges[i] == 0)
-            {
-                for (int k = 1; k < charges.Length; k++)
-                {
-                    int next = (i + k) % charges.Length;
-                    if (charges[next] > 0)
-                    {
-                        Selected = next;
-                        break;
-                    }
-                }
+                ApplyHit(type, farmer.Lane);
+                OnShout?.Invoke();
             }
             OnChanged?.Invoke();
         }
 
-        void Launch(ItemType type)
+        bool Launch(ItemType type)
         {
-            Vector3 from = farmer.transform.position + new Vector3(0f, 1.6f, 0.5f);
+            bool net = type == ItemType.Net;
+            var projectile = Spawn(net ? netProjectile : cornProjectile);
+            if (!projectile) return false;
+            flying = projectile;
             int lane = farmer.Lane;
-            float laneX = HonkLanes.X(lane, config.laneWidth);
+            float x = HonkLanes.X(lane, config.laneWidth);
+            projectile.unfoldNet = net;
+            projectile.Launch(farmer.transform.position + new Vector3(0f, 1.6f, 0.5f),
+                () => new Vector3(x, net ? 0.12f : 0.2f, goose.transform.position.z + (net ? 0f : 1.5f)),
+                config.projectileFlightTime, config.projectileArc + (net ? 0f : 1f),
+                () =>
+                {
+                    if (projectile != flying) return;
+                    flying = null;
+                    ApplyHit(type, lane);
+                });
+            return true;
+        }
 
+        void ApplyHit(ItemType type, int lane)
+        {
+            if (!game.IsPlaying || Time.time < unlockAt) return;
+            if (type == ItemType.Net && goose.Lane != lane)
+            {
+                game.Notify("빗나갔다! 같은 레인에서 던져라");
+                return;
+            }
+
+            lockDuration = Mathf.Max(0f, config.itemHitLockTime);
+            unlockAt = Time.time + lockDuration;
             switch (type)
             {
                 case ItemType.Net:
-                {
-                    var p = Spawn(netProjectile);
-                    if (!p) return;
-                    p.Launch(from,
-                        () => new Vector3(laneX, 0.8f, goose.transform.position.z),
-                        config.projectileFlightTime, config.projectileArc,
-                        () =>
-                        {
-                            if (goose.Lane == lane)
-                            {
-                                goose.ApplyNet();
-                                game.Notify("투망 명중! 거위가 느려졌다");
-                            }
-                            else
-                            {
-                                game.Notify("빗나갔다! 같은 레인에서 던져라");
-                            }
-                        });
+                    goose.ApplyNet();
+                    game.Notify("투망 명중! 거위가 느려졌다");
                     break;
-                }
                 case ItemType.Megaphone:
-                {
-                    var p = Spawn(megaphoneWave);
-                    if (!p) return;
-                    p.Launch(from,
-                        () => goose.transform.position + Vector3.up,
-                        0.35f, 0f,
-                        () =>
-                        {
-                            goose.ApplyMegaphone();
-                            game.Notify("거기 서! 거위가 멈칫했다");
-                        });
+                    goose.ApplyMegaphone();
+                    game.Notify("거기 서! 거위가 멈칫했다");
                     break;
-                }
                 default:
-                {
-                    var p = Spawn(cornProjectile);
-                    if (!p) return;
-                    p.Launch(from,
-                        () => new Vector3(laneX, 0.2f, goose.transform.position.z + 1.5f),
-                        config.projectileFlightTime, config.projectileArc + 1f,
-                        () =>
-                        {
-                            goose.ApplyCorn(lane);
-                            game.Notify("옥수수다! 거위가 끌려온다");
-                        });
+                    goose.ApplyCorn(lane);
+                    game.Notify("옥수수다! 거위가 끌려온다");
                     break;
-                }
             }
+            OnHit?.Invoke(type);
         }
 
         static ItemProjectile Spawn(ItemProjectile template)

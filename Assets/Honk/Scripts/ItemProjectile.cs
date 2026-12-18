@@ -19,6 +19,7 @@ namespace Honk
         float t;
         Vector3 baseScale;
         bool launched;
+        [System.NonSerialized] public bool unfoldNet;
 
         public void Launch(Vector3 start, Func<Vector3> targetGetter, float flightTime, float arcHeight, Action arrive)
         {
@@ -30,6 +31,7 @@ namespace Honk
             t = 0f;
             baseScale = transform.localScale;
             transform.position = start;
+            if (unfoldNet) transform.localScale = baseScale * 0.25f;
             launched = true;
         }
 
@@ -43,7 +45,13 @@ namespace Honk
             p.y += arc * 4f * k * (1f - k);
             transform.position = p;
 
-            if (growScale) transform.localScale = baseScale * Mathf.Lerp(1f, growTo, k);
+            if (unfoldNet)
+            {
+                float spread = Mathf.SmoothStep(0.25f, 1f, k * 1.8f);
+                transform.localScale = Vector3.Scale(baseScale, new Vector3(spread, 0.45f + 0.3f * k, spread));
+                transform.localRotation = Quaternion.Euler(0f, 160f * k, 0f);
+            }
+            else if (growScale) transform.localScale = baseScale * Mathf.Lerp(1f, growTo, k);
             else transform.Rotate(0f, spinSpeed * Time.deltaTime, 0f, Space.World);
 
             if (t >= 1f)

@@ -1,0 +1,65 @@
+﻿TEST ENTER
+TEST START
+TEST PASS closed
+TEST PASS intro
+TEST PASS honking
+TEST KEY True True False False Playing True
+TEST PASS any key Q
+TEST PASS start consumes first key
+TEST PASS no E
+TEST PASS instant key
+TEST PASS instant shout no projectile
+TEST PASS esc pause
+TEST PASS resume countdown
+TEST PASS 3 2 1 frozen 14
+TEST PASS pause button
+TEST PASS resume button
+TEST PASS slot fires corn
+TEST PASS corn hit
+TEST PASS home reset
+TEST PASS red hit
+TEST PASS breakaway
+TEST PASS reset on hit
+TEST PASS result buttons
+TEST PASS clear no stars
+TEST PASS sprint settings
+TEST PASS grace
+TEST PASS sprint start
+TEST PASS sprint pause
+TEST PASS reset
+TEST PASS second sprint
+TEST PASS cancel sprint
+TEST PASS no sprint during stun
+TEST PASS sprint expires
+TEST PASS zero chance
+TEST PASS cart mesh
+TEST PASS wing beats + fold
+TEST PASS jump 2.899957
+TEST PASS speed 5.75
+TEST PASS speed 22
+TEST PASS cart immunity 0
+TEST PASS cart immunity 1
+TEST PASS cart immunity 2
+TEST PASS corn hay
+TEST screen 640 480
+TEST PASS left 1
+TEST PASS right 2
+TEST PASS slot tap 2 0
+TEST PASS swipe jump
+TEST PASS pause tap
+TEST PASS closed reset
+TEST PASS settings
+TEST PASS sound tap 0.2499999
+TEST PASS music drag 0.8900001
+TEST PASS vibration off
+TEST PASS close
+TEST PASS tap intro
+TEST PASS main to pause
+TEST PASS pause edits frozen
+TEST PASS pause X countdown
+TEST PASS pause home
+TEST PASS pause to main
+TEST PASS settings retained
+TEST PASS settings block start
+TEST DONE 0
+TEST PASS quit stopped play

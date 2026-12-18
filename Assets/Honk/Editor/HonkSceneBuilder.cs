@@ -106,7 +106,6 @@ namespace Honk.EditorTools
             var megaPickup = BuildPickup(templates, "MegaphonePickup", ItemType.Megaphone, m);
             var cornPickup = BuildPickup(templates, "CornPickup", ItemType.Corn, m);
             var netProj = BuildProjectile(templates, "NetProjectile", ItemType.Net, m);
-            var megaProj = BuildProjectile(templates, "MegaphoneWave", ItemType.Megaphone, m);
             var cornProj = BuildProjectile(templates, "CornProjectile", ItemType.Corn, m);
             for (int i = 0; i < templates.childCount; i++) templates.GetChild(i).gameObject.SetActive(false);
 
@@ -124,7 +123,7 @@ namespace Honk.EditorTools
             track.netPickup = netPickup; track.megaphonePickup = megaPickup; track.cornPickup = cornPickup;
 
             items.config = config; items.game = gm; items.farmer = farmer; items.goose = goose; items.input = input;
-            items.netProjectile = netProj; items.megaphoneWave = megaProj; items.cornProjectile = cornProj;
+            items.netProjectile = netProj; items.cornProjectile = cornProj;
 
             hud.game = gm; hud.items = items; hud.config = config;
 
@@ -218,11 +217,11 @@ namespace Honk.EditorTools
             float w = config.laneWidth;
             var g = NewChild("GroundChunk", parent);
             Prim(PrimitiveType.Cube, "Grass", g, new Vector3(0f, -0.3f, 0f), new Vector3(40f, 0.5f, len), m.Grass);
-            Prim(PrimitiveType.Cube, "Path", g, new Vector3(0f, -0.05f, 0f), new Vector3(w * 3f + 0.6f, 0.1f, len), m.Dirt);
+            Prim(PrimitiveType.Cube, "Path", g, new Vector3(0f, -0.05f, 0f), new Vector3(w * HonkLanes.Count + 0.6f, 0.1f, len), m.Dirt);
             Prim(PrimitiveType.Cube, "LaneLineL", g, new Vector3(-w * 0.5f, 0.005f, 0f), new Vector3(0.08f, 0.02f, len), m.DirtLight);
             Prim(PrimitiveType.Cube, "LaneLineR", g, new Vector3(w * 0.5f, 0.005f, 0f), new Vector3(0.08f, 0.02f, len), m.DirtLight);
 
-            float fenceX = w * 1.5f + 1.4f;
+            float fenceX = w * HonkLanes.Count * 0.5f + 1.4f;
             foreach (float side in new[] { -1f, 1f })
             {
                 Prim(PrimitiveType.Cube, "Rail", g, new Vector3(side * fenceX, 0.7f, 0f), new Vector3(0.08f, 0.1f, len), m.Wood);
@@ -232,6 +231,7 @@ namespace Honk.EditorTools
                     Prim(PrimitiveType.Cube, "Post", g, new Vector3(side * fenceX, 0.5f, z), new Vector3(0.15f, 1f, 0.15f), m.Wood);
                 }
             }
+            TrackSpawner.LayoutGround(g, w);
             return g.gameObject;
         }
 
@@ -302,11 +302,6 @@ namespace Honk.EditorTools
                     foreach (float sx in new[] { -0.7f, 0.7f })
                         foreach (float sz in new[] { -0.7f, 0.7f })
                             Prim(PrimitiveType.Sphere, "Weight", root, new Vector3(sx, 0f, sz), Vector3.one * 0.15f, m.Dark);
-                    break;
-                case ItemType.Megaphone:
-                    p.growScale = true;
-                    p.growTo = 4f;
-                    Prim(PrimitiveType.Cylinder, "Wave", root, Vector3.zero, new Vector3(0.6f, 0.02f, 0.6f), m.Yellow, new Vector3(90f, 0f, 0f));
                     break;
                 default:
                     BuildItemShape(ItemType.Corn, root, m, 0.8f);

@@ -5,7 +5,7 @@ namespace Honk
 {
     /// <summary>
     /// 농부 앞쪽으로 길 조각, 장애물, 아이템 상자를 계속 만들고 지나간 것은 지운다.
-    /// 한 줄(row)에는 막힌 레인이 최대 2개라서 항상 지나갈 길이 하나는 남는다.
+    /// 한 줄(row)에는 막힌 레인이 최대 2개라서 항상 지나갈 길이 세 개는 남는다.
     /// </summary>
     public class TrackSpawner : MonoBehaviour
     {
@@ -25,7 +25,7 @@ namespace Honk
         readonly List<GameObject> grounds = new List<GameObject>();
         readonly List<Obstacle> obstacles = new List<Obstacle>();
         readonly List<ItemPickup> pickups = new List<ItemPickup>();
-        readonly int[] laneOrder = { 0, 1, 2 };
+        readonly int[] laneOrder = new int[HonkLanes.Count];
 
         Transform spawnRoot;
         float nextChunkZ;
@@ -33,7 +33,189 @@ namespace Honk
 
         void Awake()
         {
+            for (int i = 0; i < laneOrder.Length; i++) laneOrder[i] = i;
+            if (groundChunk) LayoutGround(groundChunk.transform, config.laneWidth);
+            if (mudPuddle && mudPuddle.visual) StyleMud(mudPuddle.visual.Find("Mud"));
+            if (cart && cart.visual) StyleCart(cart.visual);
             spawnRoot = new GameObject("Spawned Track").transform;
+        }
+
+        Mesh wagon;
+        Material[] wagonMaterials;
+
+        // Batch the timber, wheel rims, spokes and tied bales once for all cart copies.
+        void StyleCart(Transform visual)
+        {
+            var bed = visual.Find("Bed");
+            if (!bed) return;
+            var timber = bed.GetComponent<MeshRenderer>().sharedMaterial;
+            var cube = bed.GetComponent<MeshFilter>().sharedMesh;
+            var colors = new Color32[] {
+                new Color32(76, 38, 22, 255), new Color32(186, 94, 42, 255),
+                new Color32(235, 153, 69, 255), new Color32(48, 45, 47, 255),
+                new Color32(255, 200, 55, 255), new Color32(255, 236, 154, 255)
+            };
+            wagonMaterials = new Material[colors.Length];
+            var groups = new List<CombineInstance>[colors.Length];
+            for (int i = 0; i < colors.Length; i++)
+            {
+                groups[i] = new List<CombineInstance>();
+                wagonMaterials[i] = new Material(timber) { color = colors[i] };
+            }
+            void Board(int color, float x, float y, float z, float w, float h, float d, float angle = 0f)
+            {
+                groups[color].Add(new CombineInstance {
+                    mesh = cube, transform = Matrix4x4.TRS(new Vector3(x, y, z),
+                        Quaternion.Euler(0, 0, angle), new Vector3(w, h, d))
+                });
+            }
+
+            Board(0, 0.21f, 0.63f, 0, 1.52f, 0.16f, 1.42f);
+            Board(3, 0.25f, 0.51f, 0, 0.15f, 0.15f, 1.94f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float z = side * 0.68f;
+                // Two projecting shafts and raised slatted sides.
+                Board(0, -0.7f, 0.51f, side * 0.48f, 0.95f, 0.11f, 0.12f, 17f);
+                Board(2, -1.04f, 0.41f, side * 0.48f, 0.27f, 0.135f, 0.15f, 17f);
+                for (int row = 0; row < 3; row++)
+                {
+                    float y = 0.79f + 0.19f * row;
+                    Board(row == 2 ? 2 : 1, 0.21f, y, z, 1.56f, 0.155f, 0.08f);
+                    Board(1, 0.21f + side * 0.72f, y, 0, 0.09f, 0.155f, 1.3f);
+                }
+                foreach (float x in new[] { -0.45f, 0.87f })
+                {
+                    Board(0, x, 0.96f, z * 1.08f, 0.11f, 0.83f, 0.09f);
+                    Board(3, x, 1.19f, z * 1.16f, 0.065f, 0.065f, 0.03f);
+                }
+
+                float axle = side * 0.88f;
+                for (int i = 0; i < 16; i++)
+                {
+                    float angle = i * 22.5f;
+                    float x = Mathf.Cos(angle * Mathf.Deg2Rad), y = Mathf.Sin(angle * Mathf.Deg2Rad);
+                    Board(3, 0.25f + x * 0.49f, 0.53f + y * 0.49f, axle, 0.095f, 0.21f, 0.16f, angle);
+                    Board(2, 0.25f + x * 0.421f, 0.53f + y * 0.421f, axle, 0.06f, 0.18f, 0.135f, angle);
+                    if (i < 4) Board(2, 0.25f, 0.53f, axle, 0.85f, 0.067f, 0.09f, angle * 2f);
+                }
+                Board(0, 0.25f, 0.53f, axle, 0.23f, 0.23f, 0.26f, 45f);
+                Board(2, 0.25f, 0.53f, side * 1.02f, 0.13f, 0.13f, 0.07f);
+
+                float bale = 0.21f + side * 0.32f;
+                float top = side == 1 ? 1.87f : 1.68f;
+                Board(4, bale, top - 0.39f, 0, 0.6f, 0.78f, 1.2f);
+                foreach (float band in new[] { -0.33f, 0.33f })
+                    Board(0, bale, top - 0.39f, band, 0.615f, 0.81f, 0.055f);
+                for (int i = 0; i < 4; i++)
+                    Board(5, bale - 0.22f + 0.14f * i, top - 0.04f * (i % 2), 0, 0.055f, 0.025f, 1.22f);
+                Board(2, bale, top - 0.2f, -0.605f, 0.47f, 0.055f, 0.02f);
+            }
+
+            var parts = new CombineInstance[groups.Length];
+            for (int i = 0; i < groups.Length; i++)
+            {
+                var part = new Mesh();
+                part.CombineMeshes(groups[i].ToArray());
+                parts[i] = new CombineInstance { mesh = part };
+            }
+            wagon = new Mesh { name = "Farm cart" };
+            wagon.CombineMeshes(parts, false, false);
+            foreach (var part in parts) Destroy(part.mesh);
+            foreach (Transform child in visual) child.gameObject.SetActive(false);
+            visual.gameObject.AddComponent<MeshFilter>().sharedMesh = wagon;
+            visual.gameObject.AddComponent<MeshRenderer>().sharedMaterials = wagonMaterials;
+        }
+
+        Mesh mudMesh;
+        Material wetMud, glint;
+
+        // Build once on the template. All spawned puddles share the same mesh and materials.
+        void StyleMud(Transform surface)
+        {
+            if (!surface) return;
+            var renderer = surface.GetComponent<MeshRenderer>();
+            var earth = renderer.sharedMaterial;
+            wetMud = new Material(earth) { color = new Color32(139, 76, 46, 255) };
+            wetMud.SetFloat("_Smoothness", 0.8f);
+            glint = new Material(earth) { color = new Color32(245, 192, 133, 255) };
+            renderer.sharedMaterials = new[] { earth, wetMud, glint };
+            surface.localScale = Vector3.one;
+            var vertices = new List<Vector3>();
+            var faces = new[] { new List<int>(), new List<int>(), new List<int>() };
+
+            void Patch(int layer, float x, float z, float rx, float rz, float roughness = 0f)
+            {
+                const int steps = 40;
+                int center = vertices.Count;
+                var origin = new Vector3(x, 0.018f + layer * 0.024f, z);
+                vertices.Add(origin);
+                for (int i = 0; i < steps; i++)
+                {
+                    float a = 2f * Mathf.PI * i / steps;
+                    float r = 1f + roughness * (Mathf.Sin(5f * a) + 0.6f * Mathf.Cos(9f * a));
+                    vertices.Add(origin + new Vector3(rx * Mathf.Sin(a) * r, 0f, rz * Mathf.Cos(a) * r));
+                    faces[layer].Add(center);
+                    faces[layer].Add(center + 1 + i);
+                    faces[layer].Add(center + 1 + (i + 1) % steps);
+                }
+            }
+
+            Patch(0, 0, 0, 0.91f, 0.91f, 0.12f);
+            Patch(1, 0, 0, 0.73f, 0.72f, 0.11f);
+            Patch(0, -0.92f, 0.55f, 0.14f, 0.1f);
+            Patch(0, 0.81f, -0.67f, 0.17f, 0.13f);
+            Patch(0, 1.01f, -0.46f, 0.07f, 0.06f);
+            Patch(0, -0.54f, -0.92f, 0.09f, 0.08f);
+            Patch(2, -0.21f, 0.31f, 0.27f, 0.048f);
+            Patch(2, -0.39f, 0.16f, 0.11f, 0.038f);
+            Patch(2, 0.29f, -0.29f, 0.18f, 0.048f);
+            mudMesh = new Mesh { name = "Mud splatter", subMeshCount = faces.Length };
+            mudMesh.SetVertices(vertices);
+            for (int i = 0; i < faces.Length; i++) mudMesh.SetTriangles(faces[i], i);
+            mudMesh.RecalculateNormals();
+            surface.GetComponent<MeshFilter>().sharedMesh = mudMesh;
+        }
+
+        void OnDestroy()
+        {
+            if (wagon) Destroy(wagon);
+            if (wagonMaterials != null)
+                foreach (var material in wagonMaterials) Destroy(material);
+            if (mudMesh) Destroy(mudMesh);
+            if (wetMud) Destroy(wetMud);
+            if (glint) Destroy(glint);
+        }
+
+        // The saved prototype may still have only the two original lane dividers.
+        public static void LayoutGround(Transform ground, float width)
+        {
+            var path = ground.Find("Path");
+            var line = ground.Find("LaneLineL");
+            if (!path || !line) return;
+            float half = width * HonkLanes.Count * 0.5f;
+            var size = path.localScale;
+            size.x = 2f * half + 0.6f;
+            path.localScale = size;
+            foreach (Transform child in ground)
+            {
+                if (child.name != "Rail" && child.name != "Post") continue;
+                var pos = child.localPosition;
+                pos.x = Mathf.Sign(pos.x) * (half + 1.4f);
+                child.localPosition = pos;
+            }
+            for (int i = 1; i < HonkLanes.Count; i++)
+            {
+                string key = i == HonkLanes.Center ? "LaneLineL" :
+                    i == HonkLanes.Center + 1 ? "LaneLineR" : "Divider" + i;
+                var divider = ground.Find(key);
+                if (!divider)
+                {
+                    divider = Instantiate(line, ground, false);
+                    divider.name = key;
+                }
+                divider.localPosition = new Vector3(i * width - half, 0.005f, 0f);
+            }
         }
 
         public void ResetTrack()
