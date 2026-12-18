@@ -307,6 +307,8 @@ namespace Honk
                 barWidth = Mathf.Clamp(Mathf.Abs(edgeLocal.x - centerLocal.x) * GaugeLaneRatio, 22f, 90f);
             gooseGauge.sizeDelta = new Vector2(barWidth / gaugeScale, 12f);
 
+            // 가속 표시: 게이지 가속이거나, 장애물을 넘고 잠깐 빨라진 동안
+            bool boosting = game.Boosting || game.goose.IsHopBoosting;
             float gauge = game.BoostGauge;
             streakFill.anchorMax = new Vector2(gauge, 1f);
             // 가속 중: 파란 화살표가 아래에서 위로 차례로 반짝
@@ -314,8 +316,10 @@ namespace Honk
             for (int i = 0; i < boostChevrons.Length; i++)
             {
                 var chevron = boostChevrons[i];
-                if (chevron.gameObject.activeSelf != game.Boosting) chevron.gameObject.SetActive(game.Boosting);
-                if (!game.Boosting) continue;
+                // 쌓인 가속 단계만큼 화살표가 켜진다 (장애물을 넘고 잠깐 빨라진 동안은 모두)
+                bool on = game.goose.IsHopBoosting || i < Mathf.CeilToInt(game.BoostLevel * boostChevrons.Length / (float)game.BoostMaxLevel);
+                if (chevron.gameObject.activeSelf != on) chevron.gameObject.SetActive(on);
+                if (!on) continue;
                 bool bright = i == lit;
                 SetAlpha(chevron, bright ? 1f : 0.3f);
                 chevron.rectTransform.localScale = Vector3.one * (bright ? 1.25f : 1f);
@@ -323,9 +327,9 @@ namespace Honk
 
             UpdateGooseStatus(now);
 
-            // 평소 초록, 가속 중에는 빨갛게 깜빡임
-            streakFillImage.color = game.Boosting
-                ? Color.Lerp(Red, Color.white, Mathf.PingPong(now * 6f, 1f))
+            // 늘 초록. 가속 중에는 밝은 연두색으로 깜빡인다
+            streakFillImage.color = boosting
+                ? Color.Lerp(GaugeGreen, new Color32(215, 255, 150, 255), Mathf.PingPong(now * 6f, 1f))
                 : GaugeGreen;
         }
 
@@ -781,7 +785,7 @@ namespace Honk
             // 체력바 모양: 어두운 테두리 안에 초록 막대 (아이콘 없음)
             // 눈에 거슬리지 않게 얇고 짧게
             Place(gooseGauge, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(120f, 16f));
-            AddImage(gooseGauge, new Color(0.08f, 0.06f, 0.04f, 0.7f), roundSprite, true).raycastTarget = false;
+            AddImage(gooseGauge, new Color32(24, 92, 30, 215), roundSprite, true).raycastTarget = false; // 빈 부분도 어두운 초록
 
             var bar = NewRect("Bar", gooseGauge);
             Stretch(bar);

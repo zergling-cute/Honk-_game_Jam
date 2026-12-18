@@ -25,6 +25,8 @@ namespace Honk
         public bool IsSlowed => Time.time < slowUntil;
         public bool IsStunned => Time.time < stunUntil;
         public bool IsEating => Time.time < eatUntil;
+        /// <summary>장애물을 뛰어넘고 잠깐 빨라진 상태</summary>
+        public bool IsHopBoosting => Time.time < hopBoostUntil;
 
         readonly AnimatorLink anim = new AnimatorLink();
         HonkArtSet art;
@@ -33,6 +35,8 @@ namespace Honk
         float stunUntil;
         float eatUntil;
         float lureUntil;
+        float hopBoostUntil;
+        float speedRamp = 1f; // 0 = 멈춤, 1 = 제 속도. 아이템에 맞으면 0이 되고 gooseAccelTime 동안 다시 오른다
         float nextLaneChange;
         float nextDrop;
         float xVelocity;
@@ -103,12 +107,13 @@ namespace Honk
         public void ResetGoose()
         {
             Lane = HonkLanes.Center;
-            slowUntil = stunUntil = eatUntil = lureUntil = 0f;
+            slowUntil = stunUntil = eatUntil = lureUntil = hopBoostUntil = 0f;
             hopT = -1f;
             flying = false;
             xVelocity = 0f;
             FindWings();
             CurrentSpeed = 0f;
+            speedRamp = 1f;
             nextLaneChange = Time.time + config.gooseLaneChangeInterval;
             nextDrop = Time.time + config.gooseDropInterval;
             surgePhase = Random.Range(0f, Mathf.PI * 2f);
@@ -124,7 +129,7 @@ namespace Honk
         public void BeginEscape(int lane)
         {
             Lane = Mathf.Clamp(lane, 0, HonkLanes.Count - 1);
-            slowUntil = stunUntil = eatUntil = lureUntil = 0f;
+            slowUntil = stunUntil = eatUntil = lureUntil = hopBoostUntil = 0f;
             hopT = -1f;
             flying = false;
             xVelocity = 0f;
@@ -144,6 +149,7 @@ namespace Honk
         public void ApplyNet()
         {
             slowUntil = Time.time + config.netDuration;
+            speedRamp = 0f; // 맞는 순간 멈췄다가 처음부터 다시 가속
         }
 
         public void ApplyMegaphone()
@@ -179,8 +185,21 @@ namespace Honk
             else if (game.IsPlaying)
             {
                 float speed = (config.gooseSpeed + config.gooseSpeedRamp * game.Elapsed) * BoostMultiplier + Surge(game.Elapsed);
-                if (IsStunned || IsEating) speed = 0f;
-                else if (IsSlowed) speed *= config.netSpeedMultiplier;
+                if (IsHopBoosting) speed *= Mathf.Max(1f, config.gooseHopBoostMultiplier); // 장애물을 넘으면 잠깐 가속
+                if (config.gooseMaxSpeed > 0f) speed = Mathf.Min(speed, config.gooseMaxSpeed); // 최대치
+                if (IsStunned || IsEating)
+                {
+                    // 멈칫하거나 먹는 동안은 서 있고, 끝나면 조금 느려진 속도에서 회복한다 (0부터 다시 가속하는 것은 투망만)
+                    speed = 0f;
+                    speedRamp = Mathf.Min(speedRamp, config.gooseHitSlowFactor);
+                }
+                else
+                {
+                    if (IsSlowed) speed *= config.netSpeedMultiplier;
+                    // 아이템에 맞은 뒤에는 0에서부터 다시 빨라진다
+                    speedRamp = config.gooseAccelTime <= 0f ? 1f : Mathf.MoveTowards(speedRamp, 1f, dt / config.gooseAccelTime);
+                    speed *= speedRamp;
+                }
                 CurrentSpeed = speed;
                 Think(now);
             }
@@ -236,6 +255,7 @@ namespace Honk
                 hopHeight = flying ? config.gooseHighHopHeight : config.gooseHopHeight;
                 hopDuration = flying ? config.gooseFlyDuration : config.gooseHopDuration;
                 hopT = 0f;
+                hopBoostUntil = now + config.gooseHopBoostTime; // 뛰어넘을 때마다 잠깐 빨라진다
             }
 
             if (lured) return;

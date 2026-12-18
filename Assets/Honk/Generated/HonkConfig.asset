@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5917a467c0603800b6affc0f95f03def, type: 3}
   m_Name: HonkConfig
   m_EditorClassIdentifier: Assembly-CSharp::Honk.HonkConfig
-  dataVersion: 9
+  dataVersion: 10
   laneWidth: 2
   laneChangeTime: 0.15
   farmerSpeed: 12
@@ -21,7 +21,7 @@ MonoBehaviour:
   stumbleTime: 0.7
   slowZoneMultiplier: 0.6
   slowZoneTime: 1
-  boostCheckTime: 40
+  boostCheckTime: 2
   boostChance: 0.4
   boostSpeedMultiplier: 1.4
   boostDuration: 2.5
@@ -31,6 +31,8 @@ MonoBehaviour:
   gooseSurgeFrequency: 1.1
   gooseLaneChangeInterval: 2
   gooseEvadeDistance: 8
+  gooseHopBoostMultiplier: 1.3
+  gooseHopBoostTime: 1.2
   gooseEvadeChance: 0.85
   gooseLookAhead: 7
   gooseHopHeight: 1.2

@@ -53,17 +53,13 @@ namespace Honk
         public float ResumeRemaining => State == GameState.Resuming ? Mathf.Max(0f, resumeAt - Time.unscaledTime) : 0f;
 
         /// <summary>다음 가속 판정까지 찬 정도(0~1). 가속 중에는 남은 가속 시간 비율.</summary>
-        public float BoostGauge
-        {
-            get
-            {
-                if (boostRemaining > 0f) return config.boostDuration <= 0f ? 0f : Mathf.Clamp01(boostRemaining / config.boostDuration);
-                return config.boostCheckTime <= 0f ? 0f : Mathf.Clamp01(calmTimer / config.boostCheckTime);
-            }
-        }
+        public float BoostGauge => config.boostCheckTime <= 0f ? 0f : Mathf.Clamp01(calmTimer / config.boostCheckTime);
 
-        /// <summary>거위가 가속 중인지</summary>
-        public bool Boosting => boostRemaining > 0f;
+        /// <summary>거위가 가속 중인지 (가속 단계가 1 이상)</summary>
+        public bool Boosting => boostLevel > 0;
+        /// <summary>쌓인 가속 단계 (0 ~ BoostMaxLevel). 방해 없이 쌓이면 최대, 아이템에 맞으면 0</summary>
+        public int BoostLevel => boostLevel;
+        public int BoostMaxLevel => Mathf.Max(1, config.boostMaxLevel);
 
         /// <summary>시작 키(스페이스)로 바로 시작하지 못하게 막는다 (메인 화면 연출, 설정창 중).</summary>
         public bool StartLocked { get; set; }
@@ -72,7 +68,7 @@ namespace Honk
         public event Action<HudCue> OnCue;
 
         float calmTimer;
-        float boostRemaining;
+        int boostLevel;
         float openingRemaining;
         float endingRemaining;
         float endingGap;
@@ -206,7 +202,7 @@ namespace Honk
 
         void EndBoost()
         {
-            boostRemaining = 0f;
+            boostLevel = 0;
             if (goose) goose.BoostMultiplier = 1f;
         }
 
@@ -314,27 +310,29 @@ namespace Honk
 
         void UpdateBoost(float dt)
         {
-            if (boostRemaining > 0f)
-            {
-                boostRemaining -= dt;
-                if (boostRemaining <= 0f)
-                {
-                    EndBoost();
-                    calmTimer = 0f;
-                }
-                return;
-            }
             if (config.boostCheckTime <= 0f) return;
 
             calmTimer += dt;
             if (calmTimer < config.boostCheckTime) return;
             calmTimer = 0f;
-            if (UnityEngine.Random.value < config.boostChance)
+
+            // 고무줄 효과: 거위가 멀수록 가속이 잘 안 붙고, 아주 멀면 쌓인 단계가 하나씩 풀린다
+            float far = Mathf.InverseLerp(config.boostNearDistance, config.boostFarDistance, Distance);
+            if (far >= 1f)
             {
-                boostRemaining = Mathf.Max(0.1f, config.boostDuration);
-                goose.BoostMultiplier = Mathf.Max(1f, config.boostSpeedMultiplier);
+                if (boostLevel > 0) boostLevel--;
+            }
+            else if (boostLevel < BoostMaxLevel && UnityEngine.Random.value < config.boostChance * Mathf.Lerp(1f, config.boostFarChanceFactor, far))
+            {
+                boostLevel++;
                 Cue(new HudCue(CueType.GooseBoost));
             }
+            ApplyBoostLevel();
+        }
+
+        void ApplyBoostLevel()
+        {
+            if (goose) goose.BoostMultiplier = Mathf.Lerp(1f, Mathf.Max(1f, config.boostSpeedMultiplier), boostLevel / (float)BoostMaxLevel);
         }
 
         /// <summary>게임 종료 (에디터에서는 플레이 모드를 끈다).</summary>

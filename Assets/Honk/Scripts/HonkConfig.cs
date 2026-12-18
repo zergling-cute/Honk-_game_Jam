@@ -8,7 +8,7 @@ namespace Honk
     {
         /// <summary>설정 형식 버전. 씬 빌더가 예전 설정 에셋을 새 기본값으로 옮길 때 쓴다.</summary>
         [HideInInspector] public int dataVersion;
-        public const int CurrentDataVersion = 9;
+        public const int CurrentDataVersion = 10;
 
         [Header("레인 (5개)")]
         public float laneWidth = 2f;
@@ -25,20 +25,42 @@ namespace Honk
         public float slowZoneMultiplier = 0.6f;
         public float slowZoneTime = 1f;
 
-        [Header("거위 가속 (방해 안 당하면 확률로 잠깐 빨라짐)")]
+        [Header("거위 가속 (방해 안 당하면 단계가 쌓여 빨라짐. 아이템에 맞으면 0단계로)")]
         [Tooltip("거위 머리 위 게이지가 다 차는 시간(초). 아이템으로 이 시간 동안 방해를 안 당할 때마다 가속을 굴린다")]
-        public float boostCheckTime = 40f;
-        [Tooltip("가속이 걸릴 확률 (0.4 = 40%)")]
+        public float boostCheckTime = 2f;
+        [Tooltip("게이지가 찰 때 가속 단계가 하나 오를 확률 (0.4 = 40%). 거위가 가까이 있을 때의 값이고, 멀수록 줄어든다")]
         [Range(0f, 1f)] public float boostChance = 0.4f;
-        [Tooltip("가속 중 거위 속도 배율 (1.4 = 40% 빨라짐). 기본 속도에 한 번만 곱하고 겹치지 않는다")]
+        [Tooltip("가속 단계가 끝까지 쌓였을 때 거위 속도 배율 (1.4 = 40% 빨라짐). 단계마다 고르게 나눠 오른다")]
         public float boostSpeedMultiplier = 1.4f;
-        [Tooltip("가속이 이어지는 시간(초). 끝나면 원래 속도로 돌아온다")]
+        [Tooltip("(더 이상 쓰지 않음) 예전 방식의 가속 지속 시간")]
         public float boostDuration = 2.5f;
+        [Tooltip("가속 단계 수. 방해 없이 이만큼 쌓이면 최대 속도")]
+        public int boostMaxLevel = 3;
+        [Tooltip("고무줄 효과: 거위가 이 거리(m)보다 가까우면 가속 확률이 그대로")]
+        public float boostNearDistance = 10f;
+        [Tooltip("고무줄 효과: 거위가 이 거리(m)까지 멀어지면 가속 확률이 가장 낮아지고, 쌓인 단계도 게이지가 찰 때마다 하나씩 줄어든다")]
+        public float boostFarDistance = 45f;
+        [Tooltip("가장 멀 때 가속 확률에 곱하는 값 (0.1 = 10분의 1)")]
+        [Range(0f, 1f)] public float boostFarChanceFactor = 0.1f;
+
+        [Header("아이템 상자 종류 (거위와의 거리에 따라)")]
+        [Tooltip("거위가 멀수록 확성기(화면 전체 공격)가 잘 나온다: 가장 멀 때 확성기가 나올 비중 (옥수수 = 1)")]
+        public float pickupFarMegaphoneWeight = 3f;
+        [Tooltip("거위가 가까울수록 투망(맞히기 어려움)이 잘 나온다: 가장 가까울 때 투망이 나올 비중 (옥수수 = 1)")]
+        public float pickupNearNetWeight = 3f;
+        [Tooltip("덜 나오는 쪽의 비중 (멀 때의 투망, 가까울 때의 확성기)")]
+        public float pickupRareWeight = 0.5f;
 
         [Header("거위")]
         public float gooseSpeed = 12.3f;
         [Tooltip("시간이 지날수록 초당 늘어나는 거위 속도. 아이템을 써야만 잡을 수 있게 만든다.")]
         public float gooseSpeedRamp = 0f;
+        [Tooltip("거위 속도 최대치(m/s). 가속, 장애물 가속, 속도 출렁임이 겹쳐도 이보다 빨라지지 않는다. 0이면 제한 없음 (제한이 없으면 최대 약 33)")]
+        public float gooseMaxSpeed = 20f;
+        [Tooltip("투망에 맞으면 속도가 0이 됐다가, 이 시간(초)에 걸쳐 처음부터 다시 빨라진다 (다른 아이템은 아래 비율에서부터 회복)")]
+        public float gooseAccelTime = 1.5f;
+        [Tooltip("확성기, 옥수수에 맞았을 때 속도가 이 비율로 조금만 줄었다가 회복한다 (1이면 줄지 않음, 0이면 투망처럼 0부터)")]
+        [Range(0f, 1f)] public float gooseHitSlowFactor = 0.75f;
         [Tooltip("거위가 빨라졌다 느려졌다 해서 거리가 실제로 오가는 폭(± m)")]
         public float gooseSurgeDistance = 5f;
         [Tooltip("빨라졌다 느려지는 빠르기. 클수록 자주 바뀜")]
@@ -46,6 +68,10 @@ namespace Honk
         public float gooseLaneChangeInterval = 2f;
         [Tooltip("농부가 이 거리(m) 안으로 따라붙으면 '잡히기 직전'으로 보고, 거위가 농부와 다른 칸으로 달아나려 한다")]
         public float gooseEvadeDistance = 8f;
+        [Tooltip("거위가 장애물을 뛰어넘을 때마다 잠깐 빨라지는 배율 (1이면 가속 없음)")]
+        public float gooseHopBoostMultiplier = 1.3f;
+        [Tooltip("장애물을 넘은 뒤 빨라져 있는 시간(초)")]
+        public float gooseHopBoostTime = 1.2f;
         [Tooltip("잡히기 직전에 칸을 옮길 때, 농부와 다른 칸(농부에게서 멀어지는 쪽)을 고를 확률 (0~1)")]
         [Range(0f, 1f)] public float gooseEvadeChance = 0.85f;
         public float gooseLookAhead = 7f;
@@ -206,6 +232,11 @@ namespace Honk
                 cornEatTime = 0.08f;
                 megaphoneStunTime = 0.8f;
                 gooseLaneChangeInterval = 2f;
+            }
+            if (dataVersion < 10)
+            {
+                // v10: 거위 위 게이지가 2초마다 찬다 (찰 때마다 boostChance 확률로 가속)
+                boostCheckTime = 2f;
             }
             dataVersion = CurrentDataVersion;
             return true;

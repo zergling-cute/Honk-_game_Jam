@@ -50,6 +50,12 @@ namespace Honk
 
         [Header("3D 길 조각 (길이 = 설정의 Chunk Length, 기본 20m)")]
         public ModelSlot ground = new ModelSlot();
+        [Tooltip("길가 배경: 헛간. 길 조각 몇 개마다 한 번씩 길 옆 멀찍이 놓인다 (비우면 안 나옴)")]
+        public ModelSlot sceneryBarn = new ModelSlot();
+        [Tooltip("길가 배경: 사과나무. 울타리 바깥에 드문드문 놓인다")]
+        public ModelSlot sceneryTree = new ModelSlot();
+        [Tooltip("길가 배경: 사과 상자. 울타리 바로 바깥에 가끔 놓인다")]
+        public ModelSlot sceneryBox = new ModelSlot();
         [Tooltip("기본 길 바닥에 입히는 그림 (세로로 긴 그림. 길 한 조각에 한 장씩 이어 붙는다). 비우면 단색 흙길")]
         public Sprite groundTexture;
         [Tooltip("길 양옆 잔디에 입히는 그림 두 장. 길 조각마다 번갈아 나온다 (한 장만 넣으면 그것만)")]

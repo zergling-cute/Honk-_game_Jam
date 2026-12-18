@@ -61,6 +61,27 @@ MonoBehaviour:
     scale: 1
     overrideCollider: 0
     colliderSize: {x: 1.7, y: 1, z: 1}
+  sceneryBarn:
+    prefab: {fileID: 1314704948433769899, guid: 6792aff23097edf4990adca33ee38855, type: 3}
+    positionOffset: {x: -0, y: -0, z: -0}
+    rotationOffset: {x: 0, y: 0, z: 0}
+    scale: 3.6220474
+    overrideCollider: 0
+    colliderSize: {x: 1.7, y: 1, z: 1}
+  sceneryTree:
+    prefab: {fileID: 7291536374866966768, guid: 35e9a46216013d94ea92a76cc4fda6be, type: 3}
+    positionOffset: {x: -0, y: -0, z: -0}
+    rotationOffset: {x: 0, y: 0, z: 0}
+    scale: 2.3622048
+    overrideCollider: 0
+    colliderSize: {x: 1.7, y: 1, z: 1}
+  sceneryBox:
+    prefab: {fileID: 7000893309723401378, guid: 643dd3e75ffd50e408f96f0dff3956e1, type: 3}
+    positionOffset: {x: -0.000016778476, y: -0, z: -0.000050387054}
+    rotationOffset: {x: 0, y: 0, z: 0}
+    scale: 0.43307096
+    overrideCollider: 0
+    colliderSize: {x: 1.7, y: 1, z: 1}
   groundTexture: {fileID: 21300000, guid: 02be8e1aa8f0c264891a2360081da63b, type: 3}
   grassTextureA: {fileID: 21300000, guid: 547c591ed09e0544dbcd4807afdbcf87, type: 3}
   grassTextureB: {fileID: 21300000, guid: fc29276da339db24da670519d4ecfe81, type: 3}

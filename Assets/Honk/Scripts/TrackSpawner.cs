@@ -37,12 +37,15 @@ namespace Honk
         Transform spawnRoot;
         readonly List<Material> grassMaterials = new List<Material>(); // 길 조각마다 번갈아 쓰는 잔디
         int groundCount;
+        GameManager game;
+        HonkArtSet scenery; // 길가 배경 모델이 들어 있는 아트 세트
         float nextChunkZ;
         float nextRowZ;
 
         /// <summary>아트 세트의 모델을 길, 장애물, 아이템 상자 원본에 적용한다. 이후 복제되는 것은 모두 새 모델을 쓴다.</summary>
         public void ApplyArt(HonkArtSet art)
         {
+            scenery = art;
             if (groundChunk) HonkArt.Apply(groundChunk.transform, art.ground);
             if (groundChunk && art.groundTexture)
             {
@@ -129,6 +132,7 @@ namespace Honk
                         foreach (var r in chunk.GetComponentsInChildren<Renderer>(true))
                             if (r.name == "Grass") r.sharedMaterial = mat;
                     }
+                    Decorate(chunk.transform);
                     groundCount++;
                 }
                 nextChunkZ += config.chunkLength;
@@ -183,15 +187,68 @@ namespace Honk
             return o;
         }
 
+        /// <summary>
+        /// 길 조각 하나의 양옆을 꾸민다 (울타리 바깥이라 달리는 데는 영향 없음).
+        /// 사과나무는 드문드문, 사과 상자는 울타리 바로 밖에 가끔, 헛간은 조각 4개마다 한쪽에 하나.
+        /// 조각의 자식으로 붙이므로 조각이 치워질 때 같이 사라진다.
+        /// </summary>
+        void Decorate(Transform chunk)
+        {
+            if (!scenery) return;
+            float half = config.chunkLength * 0.5f;
+            float fence = config.laneWidth * HonkLanes.Count * 0.5f + 1.2f;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                bool barnHere = groundCount % 4 == 2 && (side < 0f) == (groundCount % 8 == 2);
+                if (barnHere)
+                {
+                    // 길 쪽과 카메라 쪽을 비스듬히 바라보게
+                    PlaceScenery(chunk, scenery.sceneryBarn, new Vector3(side * (fence + 8.3f), 0f, Random.Range(-2f, 2f)), 180f - side * 40f, 1f);
+                }
+                else
+                {
+                    int trees = Random.Range(1, 3);
+                    for (int i = 0; i < trees; i++)
+                    {
+                        float z = Mathf.Lerp(-half, half, (i + Random.Range(0.2f, 0.8f)) / trees);
+                        PlaceScenery(chunk, scenery.sceneryTree, new Vector3(side * (fence + Random.Range(2.5f, 7f)), 0f, z), 180f + Random.Range(-30f, 30f), Random.Range(0.85f, 1.2f));
+                    }
+                }
+                if (Random.value < 0.45f)
+                {
+                    float z = Random.Range(-half + 1f, half - 1f);
+                    PlaceScenery(chunk, scenery.sceneryBox, new Vector3(side * (fence + 1f), 0f, z), 180f + Random.Range(-35f, 35f), 1f);
+                    if (Random.value < 0.5f)
+                        PlaceScenery(chunk, scenery.sceneryBox, new Vector3(side * (fence + 1.2f), 0f, z + 1.25f), 180f + Random.Range(-35f, 35f), 0.9f);
+                }
+            }
+        }
+
+        static void PlaceScenery(Transform parent, ModelSlot slot, Vector3 localPosition, float yaw, float size)
+        {
+            if (slot == null || !slot.HasModel) return;
+            var holder = new GameObject("Scenery").transform;
+            holder.SetParent(parent, false);
+            holder.localPosition = localPosition;
+            holder.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            holder.localScale = Vector3.one * size;
+            var inst = Instantiate(slot.prefab, holder);
+            inst.transform.localPosition = slot.positionOffset;
+            inst.transform.localRotation = Quaternion.Euler(slot.rotationOffset);
+            inst.transform.localScale = slot.prefab.transform.localScale * slot.scale;
+            foreach (var c in inst.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+        }
+
         void SpawnPickup(int lane, float z)
         {
-            ItemPickup template;
-            switch (Random.Range(0, 3)) // 아이템 3종
-            {
-                case 0: template = netPickup; break;
-                case 1: template = megaphonePickup; break;
-                default: template = cornPickup; break;
-            }
+            // 거위가 멀수록 확성기(화면 전체 공격)가, 가까울수록 투망(맞히기 어려움)이 잘 나온다
+            if (!game) game = FindFirstObjectByType<GameManager>();
+            float far = game ? Mathf.InverseLerp(config.boostNearDistance, config.boostFarDistance, game.Distance) : 0.5f;
+            float netWeight = Mathf.Lerp(config.pickupNearNetWeight, config.pickupRareWeight, far);
+            float megaphoneWeight = Mathf.Lerp(config.pickupRareWeight, config.pickupFarMegaphoneWeight, far);
+            const float cornWeight = 1f;
+            float roll = Random.value * (netWeight + megaphoneWeight + cornWeight);
+            ItemPickup template = roll < netWeight ? netPickup : roll < netWeight + megaphoneWeight ? megaphonePickup : cornPickup;
             if (!template) return;
             var go = Make(template.gameObject, new Vector3(HonkLanes.X(lane, config.laneWidth), 0f, z));
             pickups.Add(go.GetComponent<ItemPickup>());
