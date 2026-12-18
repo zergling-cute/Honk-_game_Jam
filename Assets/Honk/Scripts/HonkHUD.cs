@@ -217,6 +217,29 @@ namespace Honk
             return img;
         }
 
+        // 게이지 뒤에 깔리는 반투명 눈금 바. 처음에 만들어야 얼굴과 바람선 뒤에 그려진다.
+        void BuildTrack(RectTransform bar)
+        {
+            var track = NewRect("Track", bar);
+            track.anchorMin = new Vector2(0f, 0.5f);
+            track.anchorMax = new Vector2(1f, 0.5f);
+            track.anchoredPosition = Vector2.zero;
+            // 화면 중앙 기준 좌우 대칭. 오른쪽 일시정지 버튼 앞에서 끝난다.
+            track.sizeDelta = new Vector2(-24f, 24f);
+            AddImage(track, new Color(0.18f, 0.28f, 0.34f, 0.35f), roundSprite, true).raycastTarget = false;
+
+            const int Steps = 12;
+            for (int i = 0; i <= Steps; i++)
+            {
+                bool center = i == Steps / 2;
+                bool end = i == 0 || i == Steps;
+                var tick = NewRect("Tick", track);
+                Place(tick, new Vector2((float)i / Steps, 0.5f), Vector2.one * 0.5f, Vector2.zero,
+                    new Vector2(center ? 11f : 6f, center ? 74f : end ? 50f : 36f));
+                AddImage(tick, new Color(1f, 1f, 1f, center ? 0.95f : 0.65f), roundSprite, true).raycastTarget = false;
+            }
+        }
+
         void BuildUI()
         {
             var canvasGO = new GameObject("HUD Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -246,9 +269,10 @@ namespace Honk
             bar.anchorMin = new Vector2(0.1f, 1f);
             bar.anchorMax = new Vector2(0.9f, 1f);
             bar.pivot = new Vector2(0.5f, 1f);
-            bar.anchoredPosition = new Vector2(62f, -100f);
-            bar.sizeDelta = new Vector2(-212f, 46f);
+            bar.anchoredPosition = new Vector2(0f, -190f);
+            bar.sizeDelta = new Vector2(0f, 46f);
             distanceBar = bar;
+            BuildTrack(bar);
             for (int i = 0; i < farmerWind.Length * 2; i++)
             {
                 var wind = NewRect("Wind", bar);
@@ -369,12 +393,14 @@ namespace Honk
             border.effectDistance = new Vector2(4, -4);
             escapeTrail.gameObject.SetActive(false);
 
-            var pause = MenuButton("Pause", safeArea, Vector2.up, Dark,
+            var pause = MenuButton("Pause", safeArea, Vector2.one, Dark,
                 Symbol(".........",".##...##.",".##...##.",".##...##.",".##...##.",".##...##.",".##...##.",".##...##.","........."));
             pauseButton = pause.gameObject;
             var pauseRect = (RectTransform)pause.transform;
-            pauseRect.anchoredPosition = new Vector2(82f, -123f);
-            pauseRect.sizeDelta = Vector2.one * 116f;
+            // 88짜리 버튼 중심. 위와 오른쪽 여백이 똑같이 24다.
+            pauseRect.anchoredPosition = new Vector2(-68f, -68f);
+            pauseRect.sizeDelta = Vector2.one * 88f;
+            ((RectTransform)pauseRect.GetChild(0)).sizeDelta = Vector2.one * 70f;
             pause.onClick.AddListener(game.ToggleMenu);
 
             var panel = NewRect("PauseMenu", root);
