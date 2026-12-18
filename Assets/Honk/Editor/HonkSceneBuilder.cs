@@ -15,7 +15,7 @@ namespace Honk.EditorTools
     {
         const string GeneratedDir = "Assets/Honk/Generated";
         const string MaterialDir = "Assets/Honk/Generated/Materials";
-        const string ScenePath = "Assets/Honk/Generated/HonkPrototype.unity";
+        const string ScenePath = "Assets/Scenes/HonkPrototype.unity";
         const string ConfigPath = "Assets/Honk/Generated/HonkConfig.asset";
 
         [MenuItem("Honk/Build Prototype Scene", priority = 0)]

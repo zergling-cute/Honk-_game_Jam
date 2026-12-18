@@ -4,7 +4,7 @@
 
 - 로컬 원본은 `C:\Users\123\Documents\GitHub\Honk-_game_Jam`이다. 이 폴더를 Claude Code에서 연다. 한 단계 위인 GitHub 폴더와 구분한다.
 - 기록 시점은 **메인·인게임 설정 통합 직후**다. 마지막 확인한 브랜치는 `main`, HEAD는 `8d75739 프로토 타입`이다. 이후 작업은 로컬 수정본에 있다. GitHub에서 새로 복제한 프로젝트에는 없을 수 있다. 최신 변경을 별도 기기로 전달할 때는 미추적 파일과 Unity 메타 파일까지 포함한다.
-- **제출 위험** — `ProjectSettings/EditorBuildSettings.asset`에는 `Assets/Scenes/SampleScene.unity`만 활성화되어 있었다. 현재 빌드 프로필의 Scene List와 Override 여부를 재확인한다. 제출 빌드 요청을 받으면 실제 시작 씬이 `Assets/Honk/Generated/HonkPrototype.unity`인지 우선 점검한다. 아직 설정을 변경하거나 제출용 빌드를 검증하지 않았다.
+- **제출 위험** — `ProjectSettings/EditorBuildSettings.asset`에는 `Assets/Scenes/SampleScene.unity`만 활성화되어 있었다. 현재 빌드 프로필의 Scene List와 Override 여부를 재확인한다. 제출 빌드 요청을 받으면 실제 시작 씬이 `Assets/Scenes/HonkPrototype.unity`인지 우선 점검한다. 아직 설정을 변경하거나 제출용 빌드를 검증하지 않았다.
 - 씬은 이미 있다. 기존 README의 패키지 가져오기·`Honk > Build Prototype Scene` 절차를 반복하지 않아도 된다. 생성기는 기존 씬·생성 리소스를 다시 저장하고 빌드 설정에도 영향을 준다.
 - Git 상태에 스크립트 외에도 머티리얼, 모바일 URP 에셋, 빌드 설정 변경이 섞여 있다. 작성자를 단정하지 말고 유지한다. 특히 `Assets/Honk/Resources.meta`와 `Assets/Honk/Resources/Title`의 PNG 4개 및 관련 `.meta`는 미추적 상태였다.
 
@@ -53,6 +53,11 @@ Unity `6000.3.9f1`, URP `17.3.0`, Input System `1.18.0`, uGUI. 9:16 Game 뷰 권
 | 1 투망 | 도착 시 같은 레인만 명중. 3초간 속도 50%, 개별 대기 1초 |
 | 2 확성기 | 즉시 1.5초 스턴, 개별 대기 6초 |
 | 3 옥수수 | 발사 레인으로 2.5초 유인, 먹기 0.6초에 레인 이동 시간 추가, 개별 대기 1초 |
+
+## 브랜치와 씬 이동 (2026-12-19)
+
+- 팀원마다 독자 빌드로 작업하므로, 이 버전은 사용자 요청으로 `honk-prototype` 브랜치에 커밋했다. 위의 미커밋·미추적 설명은 그 이전 상태다.
+- 게임 씬을 `Assets/Honk/Generated`에서 `Assets/Scenes`로 옮겼다. GUID는 그대로다. 빌드 목록에는 아직 SampleScene만 있다.
 
 ## 이어받은 뒤 분석 (Claude, 2026-12-19)
 

@@ -7,7 +7,7 @@
 
 1. 이 패키지를 프로젝트에 가져옵니다 (Assets > Import Package > Custom Package).
 2. 상단 메뉴 **Honk > Build Prototype Scene** 을 누릅니다.
-   - `Assets/Honk/Generated/` 에 씬, 머티리얼, 설정 에셋(HonkConfig)이 만들어집니다.
+   - `Assets/Scenes/` 에 씬이, `Assets/Honk/Generated/` 에 머티리얼과 설정 에셋(HonkConfig)이 만들어집니다.
    - 빌드 설정 첫 씬으로 등록되고, 화면 방향이 세로(Portrait)로 바뀝니다.
 3. Game 뷰 해상도를 **1080x1920** (세로)로 맞추고 Play를 누릅니다.
 
@@ -55,4 +55,4 @@ Farmer, Goose, Templates 아래 각 오브젝트의 `Visual` 자식을 지우고
 
 - 한글은 Unity 기본 폰트(LegacyRuntime)로 표시되며, 대부분의 PC/모바일에서는 OS 폰트로 대체되어 나옵니다.
   글자가 깨지면 한글 폰트를 프로젝트에 넣고 HonkHUD의 font를 바꾸세요.
-- 씬을 다시 만들면 Generated 폴더의 씬을 덮어씁니다. HonkConfig 수치는 유지됩니다.
+- 씬을 다시 만들면 `Assets/Scenes/HonkPrototype.unity` 를 덮어씁니다. HonkConfig 수치는 유지됩니다.

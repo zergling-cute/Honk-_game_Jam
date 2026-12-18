@@ -10,7 +10,7 @@ using Honk;
 [InitializeOnLoad]
 public static class Probe {
  static Probe(){EditorApplication.playModeStateChanged+=s=>{if(s==PlayModeStateChange.EnteredEditMode && SessionState.GetBool("QuitTest",false)){Debug.Log("TEST PASS quit stopped play");EditorApplication.Exit(0);}};}
- public static void Begin(){EditorApplication.delayCall+=()=>{EditorSceneManager.OpenScene("Assets/Honk/Generated/HonkPrototype.unity"); Debug.Log("TEST ENTER");EditorApplication.isPlaying=true;};}
+ public static void Begin(){EditorApplication.delayCall+=()=>{EditorSceneManager.OpenScene("Assets/Scenes/HonkPrototype.unity"); Debug.Log("TEST ENTER");EditorApplication.isPlaying=true;};}
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
  static void Started(){Debug.Log("TEST START");Object.FindAnyObjectByType<GameManager>().StartCoroutine(Run());}
  static int failures;
