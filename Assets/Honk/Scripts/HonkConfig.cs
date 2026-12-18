@@ -8,7 +8,7 @@ namespace Honk
     {
         /// <summary>설정 형식 버전. 씬 빌더가 예전 설정 에셋을 새 기본값으로 옮길 때 쓴다.</summary>
         [HideInInspector] public int dataVersion;
-        public const int CurrentDataVersion = 10;
+        public const int CurrentDataVersion = 11;
 
         [Header("레인 (5개)")]
         public float laneWidth = 2f;
@@ -25,11 +25,33 @@ namespace Honk
         public float slowZoneMultiplier = 0.6f;
         public float slowZoneTime = 1f;
 
-        [Header("거위 가속 (방해 안 당하면 단계가 쌓여 빨라짐. 아이템에 맞으면 0단계로)")]
+        [Header("거위 도주와 전력 질주 (honk-prototype 브랜치 방식)")]
+        [Min(0f), Tooltip("아이템에 안 맞고 이 시간(초)이 지나면 거위가 도주 속도로 달린다")]
+        public float breakawayDelay = 8f;
+        [Min(0f), Tooltip("도주 중 농부 속도보다 빠른 최소 속도 차이(m/s)")]
+        public float breakawayLead = 3f;
+        [Tooltip("거위 위 질주 게이지가 비었다가 다 차는 시간(초). 방해받는 동안은 차지 않고, 아이템에 맞으면 처음부터 다시 찬다")]
+        [Min(0.1f)] public float sprintInterval = 6f;
+        [Tooltip("0이면 전력 질주를 끈다. 0보다 크면 게이지가 다 찰 때마다 질주한다")]
+        [Range(0f, 1f)] public float sprintChance = 1f;
+        [Tooltip("전력 질주가 이어지는 시간(초)")]
+        [Min(0.1f)] public float sprintDuration = 1.35f;
+        [Tooltip("전력 질주 중 농부 속도보다 빠른 속도 차이(m/s)")]
+        [Min(0f)] public float sprintLead = 10f;
+
+        [Header("거위 회피 (honk-prototype 브랜치 방식)")]
+        [Tooltip("추격 거리가 이 이하이고 농부와 같은 칸이면 옆 칸으로 피한다")]
+        [Min(0f)] public float dodgeDistance = 8f;
+        [Tooltip("피할지 다시 정하는 간격(초)")]
+        [Min(0.1f)] public float dodgeInterval = 0.6f;
+        [Tooltip("간격마다 실제로 피할 확률. 0이면 끈다")]
+        [Range(0f, 1f)] public float dodgeChance = 0.6f;
+
+        [Header("거위 가속 단계 (예전 방식. boostChance가 0이면 꺼짐)")]
         [Tooltip("거위 머리 위 게이지가 다 차는 시간(초). 아이템으로 이 시간 동안 방해를 안 당할 때마다 가속을 굴린다")]
         public float boostCheckTime = 2f;
         [Tooltip("게이지가 찰 때 가속 단계가 하나 오를 확률 (0.4 = 40%). 거위가 가까이 있을 때의 값이고, 멀수록 줄어든다")]
-        [Range(0f, 1f)] public float boostChance = 0.4f;
+        [Range(0f, 1f)] public float boostChance = 0f;
         [Tooltip("가속 단계가 끝까지 쌓였을 때 거위 속도 배율 (1.4 = 40% 빨라짐). 단계마다 고르게 나눠 오른다")]
         public float boostSpeedMultiplier = 1.4f;
         [Tooltip("(더 이상 쓰지 않음) 예전 방식의 가속 지속 시간")]
@@ -52,24 +74,24 @@ namespace Honk
         public float pickupRareWeight = 0.5f;
 
         [Header("거위")]
-        public float gooseSpeed = 12.3f;
+        public float gooseSpeed = 11.5f;
         [Tooltip("시간이 지날수록 초당 늘어나는 거위 속도. 아이템을 써야만 잡을 수 있게 만든다.")]
-        public float gooseSpeedRamp = 0f;
+        public float gooseSpeedRamp = 0.02f;
         [Tooltip("거위 속도 최대치(m/s). 가속, 장애물 가속, 속도 출렁임이 겹쳐도 이보다 빨라지지 않는다. 0이면 제한 없음 (제한이 없으면 최대 약 33)")]
-        public float gooseMaxSpeed = 20f;
+        public float gooseMaxSpeed = 0f;
         [Tooltip("투망에 맞으면 속도가 0이 됐다가, 이 시간(초)에 걸쳐 처음부터 다시 빨라진다 (다른 아이템은 아래 비율에서부터 회복)")]
-        public float gooseAccelTime = 1.5f;
+        public float gooseAccelTime = 0f;
         [Tooltip("확성기, 옥수수에 맞았을 때 속도가 이 비율로 조금만 줄었다가 회복한다 (1이면 줄지 않음, 0이면 투망처럼 0부터)")]
-        [Range(0f, 1f)] public float gooseHitSlowFactor = 0.75f;
+        [Range(0f, 1f)] public float gooseHitSlowFactor = 1f;
         [Tooltip("거위가 빨라졌다 느려졌다 해서 거리가 실제로 오가는 폭(± m)")]
-        public float gooseSurgeDistance = 5f;
+        public float gooseSurgeDistance = 0f;
         [Tooltip("빨라졌다 느려지는 빠르기. 클수록 자주 바뀜")]
         public float gooseSurgeFrequency = 1.1f;
-        public float gooseLaneChangeInterval = 2f;
+        public float gooseLaneChangeInterval = 1.8f;
         [Tooltip("농부가 이 거리(m) 안으로 따라붙으면 '잡히기 직전'으로 보고, 거위가 농부와 다른 칸으로 달아나려 한다")]
         public float gooseEvadeDistance = 8f;
         [Tooltip("거위가 장애물을 뛰어넘을 때마다 잠깐 빨라지는 배율 (1이면 가속 없음)")]
-        public float gooseHopBoostMultiplier = 1.3f;
+        public float gooseHopBoostMultiplier = 1f;
         [Tooltip("장애물을 넘은 뒤 빨라져 있는 시간(초)")]
         public float gooseHopBoostTime = 1.2f;
         [Tooltip("잡히기 직전에 칸을 옮길 때, 농부와 다른 칸(농부에게서 멀어지는 쪽)을 고를 확률 (0~1)")]
@@ -127,19 +149,21 @@ namespace Honk
 
         [Header("투망 (확성기와 쿨타임 공유)")]
         [Tooltip("걸렸을 때 거위 속도 배율 (클수록 덜 느려짐)")]
-        public float netSpeedMultiplier = 0.72f;
+        public float netSpeedMultiplier = 0.5f;
         [Tooltip("느려지는 시간(초)")]
-        public float netDuration = 1.7f;
+        public float netDuration = 3f;
         public float netCooldown = 1f;
+        [Min(0f), Tooltip("아이템이 거위에게 맞은 순간부터 모든 아이템을 못 쓰는 시간(초)")]
+        public float itemHitLockTime = 3f;
 
         [Header("확성기 (투망과 쿨타임 공유, 날아가는 물건 없음)")]
-        public float megaphoneStunTime = 0.8f;
+        public float megaphoneStunTime = 0.75f;
         public float megaphoneCooldown = 6f;
         [Tooltip("화난 농부가 뜬 뒤 거위가 놀라기까지 걸리는 시간(초)")]
         public float megaphoneReactionDelay = 0.45f;
 
         [Header("옥수수 (쿨타임 따로, 거위를 옥수수 쪽으로 한 레인 당김)")]
-        public float cornEatTime = 0.08f;
+        public float cornEatTime = 0.6f;
         [Tooltip("옥수수 레인에 붙잡혀 장애물을 피하지 않는 시간(초)")]
         public float cornLureTime = 2.5f;
         public float cornCooldown = 1f;
@@ -174,7 +198,7 @@ namespace Honk
         public float rowSpacingMin = 9f;
         public float rowSpacingMax = 14f;
         [Range(0f, 1f)] public float obstacleChance = 0.32f;
-        [Range(0f, 1f)] public float pickupChance = 0.12f;
+        [Range(0f, 1f)] public float pickupChance = 0.22f;
         [Range(0f, 1f)] public float jumpWeight = 0.45f;
         [Range(0f, 1f)] public float blockWeight = 0.35f;
 
@@ -237,6 +261,33 @@ namespace Honk
             {
                 // v10: 거위 위 게이지가 2초마다 찬다 (찰 때마다 boostChance 확률로 가속)
                 boostCheckTime = 2f;
+            }
+            if (dataVersion < 11)
+            {
+                // v11: honk-prototype 브랜치의 거위 속도와 아이템 수치를 가져옴.
+                // 거위: 기본 11.5 + 초당 0.02, 8초 안 맞으면 도주(+3), 6초마다 전력 질주(+10, 1.35초), 가까우면 옆 칸으로 회피
+                gooseSpeed = 11.5f;
+                gooseSpeedRamp = 0.02f;
+                gooseLaneChangeInterval = 1.8f;
+                // 이쪽에서 쓰던 가속 방식은 끈다 (단계 가속, 장애물 가속, 속도 출렁임, 최대치, 맞은 뒤 재가속)
+                boostChance = 0f;
+                gooseHopBoostMultiplier = 1f;
+                gooseSurgeDistance = 0f;
+                gooseMaxSpeed = 0f;
+                gooseAccelTime = 0f;
+                gooseHitSlowFactor = 1f;
+                // 아이템
+                netSpeedMultiplier = 0.5f;
+                netDuration = 3f;
+                netCooldown = 1f;
+                megaphoneStunTime = 0.75f;
+                megaphoneCooldown = 6f;
+                cornEatTime = 0.6f;
+                cornLureTime = 2.5f;
+                cornCooldown = 1f;
+                startingCharges = 1;
+                maxCharges = 3;
+                pickupChance = 0.22f;
             }
             dataVersion = CurrentDataVersion;
             return true;

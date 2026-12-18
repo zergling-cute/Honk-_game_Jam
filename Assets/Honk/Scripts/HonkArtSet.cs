@@ -233,6 +233,8 @@ namespace Honk
         public Texture2D[] farmerSkins;
         [Tooltip("거위 스킨 텍스처 목록. 0번이 기본. Art/Models/Goose 폴더의 Goose.png, Goose_*.png 가 자동으로 들어간다")]
         public Texture2D[] gooseSkins;
+        [Tooltip("맵 스킨 목록 (기본 맵 말고 추가로 고를 수 있는 것들). Icons의 groundTexture_이름 / grassTextureA_이름 / grassTextureB_이름, Models/Scenery의 Barn_이름 / AppleTree_이름 / AppleBox_이름 그림이 이름별로 자동으로 묶여 들어간다")]
+        public MapSkin[] mapSkins;
         [Tooltip("메인 화면의 옷장 버튼 (버튼 모양까지 그려진 그림)")]
         public Sprite wardrobeButton;
         [Tooltip("옷장에서 스킨을 넘기는 화살표 버튼 (오른쪽을 가리키는 그림)")]
@@ -297,6 +299,23 @@ namespace Honk
     /// 오브젝트 구조: [루트(스크립트, 콜라이더)] / Visual / Placeholder(기본 도형) + CustomModel(넣은 모델).
     /// Apply는 몇 번 불러도 같은 결과가 나온다(이전 CustomModel은 지우고 다시 만든다).
     /// </summary>
+    /// <summary>맵 스킨 하나: 길, 잔디, 길가 배경(헛간, 나무, 상자)의 그림을 바꿔 입힌다. 비운 칸은 기본 그림을 쓴다.</summary>
+    [System.Serializable]
+    public class MapSkin
+    {
+        public string name;
+        public Sprite ground;
+        public Sprite grassA;
+        public Sprite grassB;
+        public Texture2D barn;
+        public Texture2D tree;
+        public Texture2D box;
+        [Tooltip("이 스킨에서 프랍을 아예 다른 모델로 바꿀 때 (바닥 가운데가 원점, 크기가 맞춰진 프리팹). 비우면 기본 모델에 위 그림만 입힌다")]
+        public GameObject barnModel;
+        public GameObject treeModel;
+        public GameObject boxModel;
+    }
+
     public static class HonkArt
     {
         public const string VisualName = "Visual";

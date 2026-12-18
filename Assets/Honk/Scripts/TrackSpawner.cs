@@ -47,14 +47,19 @@ namespace Honk
         {
             scenery = art;
             if (groundChunk) HonkArt.Apply(groundChunk.transform, art.ground);
-            if (groundChunk && art.groundTexture)
+            // 맵 스킨을 골랐으면 그 그림을, 아니면(또는 그 칸이 비었으면) 기본 그림을 쓴다
+            var map = HonkSkins.CurrentMap(art);
+            Sprite groundSprite = map != null && map.ground ? map.ground : art.groundTexture;
+            Sprite grassSpriteA = map != null && map.grassA ? map.grassA : art.grassTextureA;
+            Sprite grassSpriteB = map != null && map.grassB ? map.grassB : art.grassTextureB;
+            if (groundChunk && groundSprite)
             {
                 // 기본 길(흙길 판)에 길 그림을 입힌다. 길 한 조각에 그림 한 장
                 foreach (var r in groundChunk.GetComponentsInChildren<Renderer>(true))
                 {
                     if (r.name != "Path" || !r.sharedMaterial) continue;
                     var mat = new Material(r.sharedMaterial) { name = "Path (textured)" };
-                    mat.mainTexture = art.groundTexture.texture;
+                    mat.mainTexture = groundSprite.texture;
                     mat.color = Color.white;
                     r.sharedMaterial = mat;
                 }
@@ -69,7 +74,7 @@ namespace Honk
                     if (r.name == "Grass" && r.sharedMaterial) grass = r;
                 if (grass)
                 {
-                    foreach (var sprite in new[] { art.grassTextureA, art.grassTextureB })
+                    foreach (var sprite in new[] { grassSpriteA, grassSpriteB })
                     {
                         if (!sprite) continue;
                         sprite.texture.wrapMode = TextureWrapMode.Repeat; // 가로로 이어 붙이려면 반복이어야 한다
@@ -195,6 +200,13 @@ namespace Honk
         void Decorate(Transform chunk)
         {
             if (!scenery) return;
+            var map = HonkSkins.CurrentMap(scenery);
+            Texture barnSkin = map != null ? map.barn : null, treeSkin = map != null ? map.tree : null, boxSkin = map != null ? map.box : null;
+            // 맵 스킨이 프랍을 다른 모델로 바꾸면 그 모델을 그대로 쓴다 (그림은 모델에 이미 입혀져 있다)
+            ModelSlot barnSlot = scenery.sceneryBarn, treeSlot = scenery.sceneryTree, boxSlot = scenery.sceneryBox;
+            if (map != null && map.barnModel) { barnSlot = Ready(map.barnModel); barnSkin = null; }
+            if (map != null && map.treeModel) { treeSlot = Ready(map.treeModel); treeSkin = null; }
+            if (map != null && map.boxModel) { boxSlot = Ready(map.boxModel); boxSkin = null; }
             float half = config.chunkLength * 0.5f;
             float fence = config.laneWidth * HonkLanes.Count * 0.5f + 1.2f;
             foreach (float side in new[] { -1f, 1f })
@@ -203,7 +215,7 @@ namespace Honk
                 if (barnHere)
                 {
                     // 길 쪽과 카메라 쪽을 비스듬히 바라보게
-                    PlaceScenery(chunk, scenery.sceneryBarn, new Vector3(side * (fence + 8.3f), 0f, Random.Range(-2f, 2f)), 180f - side * 40f, 1f);
+                    PlaceScenery(chunk, barnSlot, new Vector3(side * (fence + 8.3f), 0f, Random.Range(-2f, 2f)), 180f - side * 40f, 1f, barnSkin);
                 }
                 else
                 {
@@ -211,20 +223,45 @@ namespace Honk
                     for (int i = 0; i < trees; i++)
                     {
                         float z = Mathf.Lerp(-half, half, (i + Random.Range(0.2f, 0.8f)) / trees);
-                        PlaceScenery(chunk, scenery.sceneryTree, new Vector3(side * (fence + Random.Range(2.5f, 7f)), 0f, z), 180f + Random.Range(-30f, 30f), Random.Range(0.85f, 1.2f));
+                        PlaceScenery(chunk, treeSlot, new Vector3(side * (fence + Random.Range(2.5f, 7f)), 0f, z), 180f + Random.Range(-30f, 30f), Random.Range(0.85f, 1.2f), treeSkin);
                     }
                 }
                 if (Random.value < 0.45f)
                 {
                     float z = Random.Range(-half + 1f, half - 1f);
-                    PlaceScenery(chunk, scenery.sceneryBox, new Vector3(side * (fence + 1f), 0f, z), 180f + Random.Range(-35f, 35f), 1f);
+                    PlaceScenery(chunk, boxSlot, new Vector3(side * (fence + 1f), 0f, z), 180f + Random.Range(-35f, 35f), 1f, boxSkin);
                     if (Random.value < 0.5f)
-                        PlaceScenery(chunk, scenery.sceneryBox, new Vector3(side * (fence + 1.2f), 0f, z + 1.25f), 180f + Random.Range(-35f, 35f), 0.9f);
+                        PlaceScenery(chunk, boxSlot, new Vector3(side * (fence + 1.2f), 0f, z + 1.25f), 180f + Random.Range(-35f, 35f), 0.9f, boxSkin);
                 }
             }
         }
 
-        static void PlaceScenery(Transform parent, ModelSlot slot, Vector3 localPosition, float yaw, float size)
+        /// <summary>옷장의 맵 미리보기용 길 조각 하나: 지금 맵 스킨의 길, 잔디, 길가 프랍이 실제 게임과 같은 방식으로 놓인다.</summary>
+        public GameObject MakePreviewChunk(Transform parent)
+        {
+            if (!groundChunk) return null;
+            var chunk = Instantiate(groundChunk, parent);
+            chunk.transform.localPosition = Vector3.zero;
+            chunk.transform.localRotation = Quaternion.identity;
+            chunk.SetActive(true);
+            if (grassMaterials.Count > 0)
+            {
+                var mat = grassMaterials[groundCount % grassMaterials.Count];
+                foreach (var r in chunk.GetComponentsInChildren<Renderer>(true))
+                    if (r.name == "Grass") r.sharedMaterial = mat;
+            }
+            Decorate(chunk.transform);
+            groundCount++;
+            foreach (var c in chunk.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            return chunk;
+        }
+
+        public float ChunkLength => config.chunkLength;
+
+        /// <summary>크기와 위치가 이미 맞춰진 프리팹을 그대로 놓기 위한 칸</summary>
+        static ModelSlot Ready(GameObject prefab) => new ModelSlot { prefab = prefab, scale = 1f };
+
+        public static void PlaceScenery(Transform parent, ModelSlot slot, Vector3 localPosition, float yaw, float size, Texture skin = null)
         {
             if (slot == null || !slot.HasModel) return;
             var holder = new GameObject("Scenery").transform;
@@ -237,6 +274,7 @@ namespace Honk
             inst.transform.localRotation = Quaternion.Euler(slot.rotationOffset);
             inst.transform.localScale = slot.prefab.transform.localScale * slot.scale;
             foreach (var c in inst.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            if (skin) HonkSkins.Apply(inst.transform, skin); // 맵 스킨
         }
 
         void SpawnPickup(int lane, float z)

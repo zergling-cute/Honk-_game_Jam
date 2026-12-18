@@ -29,7 +29,19 @@ namespace Honk
         float sharedReadyAt;      // 투망 + 확성기 공유
         float sharedCooldown = 1f;
 
-        static bool IsShared(ItemType type) => type != ItemType.Corn;
+        // 아이템마다 따로 쿨타임 (honk-prototype 브랜치 방식). 예전에는 투망과 확성기가 쿨타임을 같이 썼다
+        static bool IsShared(ItemType type) => false;
+
+        float unlockAt;
+        float lockDuration = 1f;
+        /// <summary>아이템이 거위에게 맞은 직후: 잠깐 모든 아이템을 못 쓴다</summary>
+        public bool Locked => Time.time < unlockAt;
+
+        public void LockAfterHit()
+        {
+            lockDuration = Mathf.Max(0f, config.itemHitLockTime);
+            unlockAt = Time.time + lockDuration;
+        }
 
         public int Selected { get; private set; }
         public event Action OnChanged;
@@ -76,6 +88,7 @@ namespace Honk
                 readyAt[i] = 0f;
             sharedReadyAt = 0f;
             }
+            unlockAt = 0f;
             Selected = 0;
             OnChanged?.Invoke();
         }
@@ -97,9 +110,11 @@ namespace Honk
         {
             if (IsShared(type))
                 return sharedCooldown <= 0f ? 0f : Mathf.Clamp01((sharedReadyAt - Time.time) / sharedCooldown);
+            // 명중 뒤 잠금도 쿨타임처럼 보여 준다
+            float locked = lockDuration <= 0f ? 0f : Mathf.Clamp01((unlockAt - Time.time) / lockDuration);
             float cd = CooldownOf(type);
-            if (cd <= 0f) return 0f;
-            return Mathf.Clamp01((readyAt[(int)type] - Time.time) / cd);
+            if (cd <= 0f) return locked;
+            return Mathf.Max(locked, Mathf.Clamp01((readyAt[(int)type] - Time.time) / cd));
         }
 
         public void Add(ItemType type)
@@ -142,7 +157,7 @@ namespace Honk
                 game.Cue(new HudCue(CueType.ItemEmpty, type));
                 return;
             }
-            if (Time.time < (IsShared(type) ? sharedReadyAt : readyAt[i]))
+            if (Locked || Time.time < (IsShared(type) ? sharedReadyAt : readyAt[i]))
             {
                 game.Cue(new HudCue(CueType.ItemNotReady, type));
                 return;

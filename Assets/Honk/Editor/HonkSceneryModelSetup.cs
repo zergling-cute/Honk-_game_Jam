@@ -26,7 +26,7 @@ namespace Honk.EditorTools
             foreach (var p in imported)
             {
                 string path = p.Replace('\\', '/');
-                if (path.StartsWith(Dir + "/") && (path.EndsWith(".fbx") || path.EndsWith(".png")))
+                if (path.StartsWith(Dir + "/") && (path.EndsWith(".fbx") || path.EndsWith(".obj") || path.EndsWith(".png")))
                 {
                     Queue();
                     return;
@@ -40,9 +40,21 @@ namespace Honk.EditorTools
         {
             EditorApplication.delayCall += () =>
             {
+                foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { Dir }))
+                {
+                    string file = System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid));
+                    if (file.Contains("_") && !AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(file)))
+                    {
+                        Queue();
+                        return;
+                    }
+                }
                 foreach (var name in Names)
                 {
-                    if (AssetDatabase.LoadAssetAtPath<GameObject>(Dir + "/" + name + ".fbx") && !AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(name)))
+                    if (!AssetDatabase.LoadAssetAtPath<GameObject>(Dir + "/" + name + ".fbx")) continue;
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(name));
+                    // 프리팹이 없거나, 예전 방식(루트 크기가 1이 아님)으로 만들어져 있으면 다시 만든다
+                    if (!prefab || (prefab.transform.localScale - Vector3.one).sqrMagnitude > 0.0001f)
                     {
                         Queue();
                         return;
@@ -95,13 +107,78 @@ namespace Honk.EditorTools
                     slot.rotationOffset = Vector3.zero;
                     report += " · " + name + " " + bounds.size.ToString("0.##") + " → 키 " + Heights[i] + "m (배율 " + scale.ToString("0.##") + ")";
                 }
+                report += SetupVariants();
                 EditorUtility.SetDirty(art);
                 AssetDatabase.SaveAssets();
                 if (report.Length > 0) Debug.Log("[Honk] 길가 배경 모델 설정 완료" + report);
+                HonkSkinSetup.Refresh(); // 맵 스킨 목록에 새 모델을 반영
             }
             catch (System.Exception e)
             {
                 Debug.LogError("[Honk] 배경 모델 설정 중 오류: " + e);
+            }
+        }
+
+        /// <summary>
+        /// 맵 스킨용 교체 모델: "Barn_스킨이름", "AppleTree_스킨이름", "AppleBox_스킨이름" 모델 파일(.obj / .fbx)이 있으면
+        /// 같은 이름의 .png를 입혀, 크기와 위치가 맞춰진 프리팹(이름Scenery.prefab)으로 만든다.
+        /// 맵 스킨 목록(HonkSkinSetup)이 이 프리팹을 찾아 그 스킨의 프랍으로 쓴다.
+        /// </summary>
+        static string SetupVariants()
+        {
+            string report = "";
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { Dir }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string file = System.IO.Path.GetFileNameWithoutExtension(path);
+                for (int i = 0; i < Names.Length; i++)
+                {
+                    if (!file.StartsWith(Names[i] + "_")) continue;
+                    var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                    if (!model) continue;
+                    var material = EnsureMaterial(file);
+                    if (BuildReadyPrefab(file, model, material, Heights[i])) report += " · " + file + " (교체 모델, 키 " + Heights[i] + "m)";
+                }
+            }
+            return report;
+        }
+
+        /// <summary>빈 뿌리 아래에 모델을 넣고, 키가 height가 되고 바닥 가운데가 원점에 오게 맞춘 프리팹을 만든다.</summary>
+        static GameObject BuildReadyPrefab(string name, GameObject model, Material material, float height)
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var root = new GameObject(name + "Scenery");
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
+                var instance = PrefabUtility.InstantiatePrefab(model, scene) as GameObject;
+                if (!instance)
+                {
+                    instance = Object.Instantiate(model);
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(instance, scene);
+                }
+                instance.transform.SetParent(root.transform, false);
+                instance.transform.localPosition = Vector3.zero;
+                instance.transform.localRotation = Quaternion.identity;
+                instance.transform.localScale = Vector3.one;
+                foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
+                {
+                    var mats = r.sharedMaterials;
+                    if (mats == null || mats.Length == 0) mats = new Material[1];
+                    for (int i = 0; i < mats.Length; i++) mats[i] = material;
+                    r.sharedMaterials = mats;
+                }
+                foreach (var c in instance.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+
+                var bounds = MeasureBounds(root);
+                float scale = bounds.size.y < 0.0001f ? 1f : height / bounds.size.y;
+                instance.transform.localScale = Vector3.one * scale;
+                instance.transform.localPosition = new Vector3(-bounds.center.x * scale, -bounds.min.y * scale, -bounds.center.z * scale);
+                return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(name));
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
             }
         }
 
@@ -146,6 +223,8 @@ namespace Honk.EditorTools
                 instance.name = name + "Scenery";
                 instance.transform.position = Vector3.zero;
                 instance.transform.rotation = Quaternion.identity;
+                // 메시 하나짜리 FBX는 루트에 크기 값이 들어 있다. 1로 맞춰야 아래에서 잰 크기와 게임에서 놓는 크기가 같아진다
+                instance.transform.localScale = Vector3.one;
 
                 foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
                 {

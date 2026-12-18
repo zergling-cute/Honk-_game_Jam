@@ -53,12 +53,15 @@ namespace Honk
         public float ResumeRemaining => State == GameState.Resuming ? Mathf.Max(0f, resumeAt - Time.unscaledTime) : 0f;
 
         /// <summary>다음 가속 판정까지 찬 정도(0~1). 가속 중에는 남은 가속 시간 비율.</summary>
-        public float BoostGauge => config.boostCheckTime <= 0f ? 0f : Mathf.Clamp01(calmTimer / config.boostCheckTime);
+        public float BoostGauge => SprintMode && goose ? goose.SprintGauge
+            : config.boostCheckTime <= 0f ? 0f : Mathf.Clamp01(calmTimer / config.boostCheckTime);
+        /// <summary>전력 질주 방식(honk-prototype 브랜치)을 쓰는지. 켜져 있으면 게이지와 가속 표시는 질주를 따른다</summary>
+        bool SprintMode => config.sprintChance > 0f;
 
         /// <summary>거위가 가속 중인지 (가속 단계가 1 이상)</summary>
-        public bool Boosting => boostLevel > 0;
+        public bool Boosting => boostLevel > 0 || (goose && goose.IsSprinting);
         /// <summary>쌓인 가속 단계 (0 ~ BoostMaxLevel). 방해 없이 쌓이면 최대, 아이템에 맞으면 0</summary>
-        public int BoostLevel => boostLevel;
+        public int BoostLevel => goose && goose.IsSprinting ? BoostMaxLevel : boostLevel;
         public int BoostMaxLevel => Mathf.Max(1, config.boostMaxLevel);
 
         /// <summary>시작 키(스페이스)로 바로 시작하지 못하게 막는다 (메인 화면 연출, 설정창 중).</summary>
@@ -102,6 +105,14 @@ namespace Honk
                 if (goose) goose.BindAnimator(art);
             }
             ApplySkins();
+        }
+
+        /// <summary>옷장에서 고른 맵 스킨을 적용한다: 길과 잔디 그림을 바꾸고, 깔려 있는 길을 새로 깐다.</summary>
+        public void ApplyMapSkin()
+        {
+            if (!art || !track) return;
+            track.ApplyArt(art);
+            if (State == GameState.Ready) track.ResetTrack();
         }
 
         /// <summary>옷장에서 고른 스킨(텍스처)을 농부와 거위 모델에 입힌다.</summary>
@@ -197,6 +208,7 @@ namespace Honk
         {
             calmTimer = 0f;
             EndBoost();
+            if (items) items.LockAfterHit();
             if (farmer && config.hitIgnoreObstacleTime > 0f) farmer.IgnoreObstacles(config.hitIgnoreObstacleTime);
         }
 

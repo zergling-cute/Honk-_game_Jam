@@ -13,9 +13,9 @@ namespace Honk
     {
         GameObject wardrobePanel;
         bool wardrobeOpen;
-        bool wardrobeGoose;
-        readonly Image[] wardrobeTabs = new Image[2];
-        readonly RectTransform[] wardrobeTabRects = new RectTransform[2];
+        int wardrobeKind; // 0 = 농부, 1 = 거위, 2 = 맵
+        readonly Image[] wardrobeTabs = new Image[3];
+        readonly RectTransform[] wardrobeTabRects = new RectTransform[3];
         Text wardrobeIndexText;
         RawImage wardrobeView;
         HonkDragRotate wardrobeDrag;
@@ -44,8 +44,10 @@ namespace Honk
             BuildCloseButton(box, CloseWardrobe);
 
             // 위: 농부 / 거위
-            WardrobeTab(box, 0, -130f, IconId.Farmer);
-            WardrobeTab(box, 1, 130f, IconId.Goose);
+            // 위: 농부 / 거위 / 맵
+            WardrobeTab(box, 0, -210f, IconId.Farmer);
+            WardrobeTab(box, 1, 0f, IconId.Goose);
+            WardrobeTab(box, 2, 210f, IconId.Hay);
 
             // 가운데: 달리는 캐릭터
             var view = NewRect("Preview", box);
@@ -79,7 +81,7 @@ namespace Honk
             var button = tab.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.targetGraphic = wardrobeTabs[index];
-            button.onClick.AddListener(() => SelectWardrobeTab(index == 1));
+            button.onClick.AddListener(() => SelectWardrobeTab(index));
             var pic = NewRect("Icon", tab);
             Place(pic, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150f, 150f));
             AddIcon(pic, icon);
@@ -129,10 +131,10 @@ namespace Honk
             previewModel = null;
         }
 
-        void SelectWardrobeTab(bool goose)
+        void SelectWardrobeTab(int kind)
         {
-            if (wardrobeGoose == goose) return;
-            wardrobeGoose = goose;
+            if (wardrobeKind == kind) return;
+            wardrobeKind = kind;
             previewPivot.localRotation = Quaternion.Euler(0f, 25f, 0f);
             RefreshWardrobe(true);
         }
@@ -140,39 +142,54 @@ namespace Honk
         /// <summary>다음 / 이전 스킨으로. 끝에서 넘기면 처음으로 돌아온다.</summary>
         void StepSkin(int direction)
         {
-            int count = HonkSkins.Count(art, wardrobeGoose);
+            int count = WardrobeCount();
             if (count <= 1)
             {
                 wardrobePunch = 1f;
                 return;
             }
-            int index = (HonkSkins.Selected(art, wardrobeGoose) + direction + count) % count;
-            HonkSkins.Select(wardrobeGoose, index);
-            if (game) game.ApplySkins();
+            int index = (WardrobeSelected() + direction + count) % count;
+            if (wardrobeKind == 2)
+            {
+                HonkSkins.SelectMap(index);
+                if (game) game.ApplyMapSkin();
+            }
+            else
+            {
+                HonkSkins.Select(wardrobeKind == 1, index);
+                if (game) game.ApplySkins();
+            }
             wardrobePunch = 1f;
-            RefreshWardrobe(false);
+            RefreshWardrobe(wardrobeKind == 2); // 맵은 프랍을 새 그림으로 다시 세운다
         }
 
         void RefreshWardrobe(bool rebuildModel)
         {
             for (int i = 0; i < wardrobeTabs.Length; i++)
             {
-                bool on = (i == 1) == wardrobeGoose;
+                bool on = i == wardrobeKind;
                 wardrobeTabs[i].color = on ? Orange : Dark;
                 wardrobeTabRects[i].localScale = Vector3.one * (on ? 1.1f : 0.9f);
             }
-            int count = Mathf.Max(1, HonkSkins.Count(art, wardrobeGoose));
-            wardrobeIndexText.text = (HonkSkins.Selected(art, wardrobeGoose) + 1) + "/" + count;
+            int count = Mathf.Max(1, WardrobeCount());
+            wardrobeIndexText.text = (WardrobeSelected() + 1) + "/" + count;
 
+            // 맵은 돌려 보지 않는다. 배경색도 하늘색으로
+            wardrobeDrag.enabled = wardrobeKind != 2;
+            if (previewCamera) previewCamera.backgroundColor = wardrobeKind == 2 ? new Color32(150, 208, 246, 255) : new Color32(255, 243, 214, 255);
             if (rebuildModel || !previewModel) BuildPreviewModel();
-            if (previewModel) HonkSkins.Apply(previewModel.transform, HonkSkins.Current(art, wardrobeGoose));
+            if (previewModel && wardrobeKind != 2) HonkSkins.Apply(previewModel.transform, HonkSkins.Current(art, wardrobeKind == 1));
         }
+
+        int WardrobeCount() => wardrobeKind == 2 ? HonkSkins.MapCount(art) : HonkSkins.Count(art, wardrobeKind == 1);
+        int WardrobeSelected() => wardrobeKind == 2 ? HonkSkins.MapSelected(art) : HonkSkins.Selected(art, wardrobeKind == 1);
 
         void UpdateWardrobe()
         {
             if (!wardrobeOpen) return;
             wardrobePunch = Mathf.MoveTowards(wardrobePunch, 0f, Time.unscaledDeltaTime * 5f);
             if (wardrobeView) wardrobeView.rectTransform.localScale = Vector3.one * (1f + wardrobePunch * 0.06f);
+            ScrollMapPreview();
         }
 
         // ---------------------------------------------------------------- 3D 미리보기
@@ -206,7 +223,14 @@ namespace Honk
         {
             if (previewModel) Destroy(previewModel);
             previewModel = null;
+            mapPreviewChunks.Clear();
             if (!art || !game) return;
+            if (wardrobeKind == 2)
+            {
+                BuildMapPreview();
+                return;
+            }
+            bool wardrobeGoose = wardrobeKind == 1;
             var slot = wardrobeGoose ? art.goose : art.farmer;
             if (slot != null && slot.HasModel)
             {
@@ -228,6 +252,55 @@ namespace Honk
             }
             foreach (var c in previewModel.GetComponentsInChildren<Collider>(true)) c.enabled = false;
             previewModel.SetActive(true);
+        }
+
+        // 맵 미리보기: 작게 줄인 길이 게임에서처럼 앞으로 흘러간다
+        const int MapPreviewChunks = 7;
+        const float MapPreviewScale = 0.1f;
+        readonly System.Collections.Generic.List<Transform> mapPreviewChunks = new System.Collections.Generic.List<Transform>();
+        float mapPreviewLength = 20f;
+
+        /// <summary>
+        /// 맵 스킨 미리보기: 실제 길 조각(길, 잔디, 울타리, 길가 프랍)을 작게 줄여 여러 개 이어 놓고,
+        /// 달릴 때처럼 카메라 쪽으로 흘려보낸다. 돌려 보기는 없다.
+        /// </summary>
+        void BuildMapPreview()
+        {
+            mapPreviewChunks.Clear();
+            previewPivot.localRotation = Quaternion.identity;
+            var stage = new GameObject("MapPreview");
+            previewModel = stage;
+            stage.transform.SetParent(previewPivot, false);
+            // 게임의 앞쪽(+Z)이 미리보기 카메라에서 멀어지는 쪽이 되게 반 바퀴 돌리고, 게임 카메라처럼 내려다보이게 먼 쪽을 들어 올린다
+            stage.transform.localPosition = new Vector3(0f, 0.25f, 2.2f);
+            stage.transform.localRotation = Quaternion.Euler(-22f, 180f, 0f);
+            stage.transform.localScale = Vector3.one * MapPreviewScale;
+            if (!game || !game.track) return;
+            mapPreviewLength = game.track.ChunkLength;
+            for (int i = 0; i < MapPreviewChunks; i++)
+            {
+                var chunk = game.track.MakePreviewChunk(stage.transform);
+                if (!chunk) break;
+                chunk.transform.localPosition = new Vector3(0f, 0f, (i - 1) * mapPreviewLength);
+                mapPreviewChunks.Add(chunk.transform);
+            }
+        }
+
+        void ScrollMapPreview()
+        {
+            if (wardrobeKind != 2 || mapPreviewChunks.Count == 0 || !previewModel) return;
+            float speed = config ? config.farmerSpeed : 12f;
+            float step = speed * Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            float total = mapPreviewLength * mapPreviewChunks.Count;
+            for (int i = 0; i < mapPreviewChunks.Count; i++)
+            {
+                var chunk = mapPreviewChunks[i];
+                if (!chunk) continue;
+                var p = chunk.localPosition;
+                p.z -= step;                                   // 카메라 쪽으로 다가온다
+                if (p.z < -1.5f * mapPreviewLength) p.z += total; // 지나간 조각은 맨 뒤로
+                chunk.localPosition = p;
+            }
         }
 
         void ReleaseWardrobe()

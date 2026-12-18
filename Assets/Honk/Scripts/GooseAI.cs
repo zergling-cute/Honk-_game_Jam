@@ -36,6 +36,20 @@ namespace Honk
         float eatUntil;
         float lureUntil;
         float hopBoostUntil;
+
+        // 전력 질주와 도주 (honk-prototype 브랜치 방식)
+        float sprintCharge;
+        float sprintEnd;
+        float lastHitElapsed;
+        float nextDodge;
+        /// <summary>전력 질주 중 (게이지가 다 차면 잠깐 아주 빠르게)</summary>
+        public bool IsSprinting => game && game.IsRunning && game.Elapsed < sprintEnd;
+        /// <summary>머리 위 게이지. 차오르다가 1이 되면 질주하고, 질주하는 동안 다시 비워진다.</summary>
+        public float SprintGauge => IsSprinting ? Mathf.Clamp01((sprintEnd - game.Elapsed) / Mathf.Max(0.01f, config.sprintDuration)) : sprintCharge;
+        /// <summary>아이템에 한동안 안 맞아 도주 속도로 달리는 중</summary>
+        public bool BreakingAway => game && game.Elapsed - lastHitElapsed >= config.breakawayDelay &&
+            !IsSlowed && !IsStunned && !IsEating && Time.time >= lureUntil;
+        bool Cornered => game.farmer && game.Distance <= config.dodgeDistance;
         float speedRamp = 1f; // 0 = 멈춤, 1 = 제 속도. 아이템에 맞으면 0이 되고 gooseAccelTime 동안 다시 오른다
         float nextLaneChange;
         float nextDrop;
@@ -108,6 +122,7 @@ namespace Honk
         {
             Lane = HonkLanes.Center;
             slowUntil = stunUntil = eatUntil = lureUntil = hopBoostUntil = 0f;
+            sprintCharge = sprintEnd = lastHitElapsed = nextDodge = 0f;
             hopT = -1f;
             flying = false;
             xVelocity = 0f;
@@ -130,6 +145,7 @@ namespace Honk
         {
             Lane = Mathf.Clamp(lane, 0, HonkLanes.Count - 1);
             slowUntil = stunUntil = eatUntil = lureUntil = hopBoostUntil = 0f;
+            sprintCharge = sprintEnd = lastHitElapsed = nextDodge = 0f;
             hopT = -1f;
             flying = false;
             xVelocity = 0f;
@@ -137,6 +153,28 @@ namespace Honk
             p.x = HonkLanes.X(Lane, config.laneWidth);
             p.y = 0f;
             transform.position = p;
+        }
+
+        void InterruptSprint()
+        {
+            lastHitElapsed = game ? game.Elapsed : 0f;
+            sprintEnd = 0f;
+            sprintCharge = 0f;
+        }
+
+        // 방해를 받는 동안에는 차지 않는다. 아이템을 맞히면 처음부터 다시 찬다.
+        void ChargeSprint(float dt)
+        {
+            if (config.sprintChance <= 0f || !game.IsRunning || IsSprinting || IsStunned || IsSlowed || IsEating ||
+                Time.time < lureUntil || (game.items && game.items.Locked)) return;
+            sprintCharge += dt / Mathf.Max(0.1f, config.sprintInterval);
+            if (sprintCharge < 1f) return;
+            sprintCharge = 0f;
+            if (Random.value <= config.sprintChance)
+            {
+                sprintEnd = game.Elapsed + config.sprintDuration;
+                game.Cue(new HudCue(CueType.GooseBoost));
+            }
         }
 
         public void SetZ(float z)
@@ -148,12 +186,14 @@ namespace Honk
 
         public void ApplyNet()
         {
+            InterruptSprint();
             slowUntil = Time.time + config.netDuration;
             speedRamp = 0f; // 맞는 순간 멈췄다가 처음부터 다시 가속
         }
 
         public void ApplyMegaphone()
         {
+            InterruptSprint();
             stunUntil = Mathf.Max(stunUntil, Time.time + config.megaphoneStunTime);
         }
 
@@ -164,6 +204,7 @@ namespace Honk
             Lane = Mathf.Clamp(Lane + step, 0, HonkLanes.Count - 1);
             lureUntil = Time.time + config.cornLureTime;
             eatUntil = Time.time + config.laneChangeTime + config.cornEatTime;
+            InterruptSprint();
         }
 
         void Update()
@@ -184,6 +225,7 @@ namespace Honk
             }
             else if (game.IsPlaying)
             {
+                ChargeSprint(dt);
                 float speed = (config.gooseSpeed + config.gooseSpeedRamp * game.Elapsed) * BoostMultiplier + Surge(game.Elapsed);
                 if (IsHopBoosting) speed *= Mathf.Max(1f, config.gooseHopBoostMultiplier); // 장애물을 넘으면 잠깐 가속
                 if (config.gooseMaxSpeed > 0f) speed = Mathf.Min(speed, config.gooseMaxSpeed); // 최대치
@@ -196,10 +238,12 @@ namespace Honk
                 else
                 {
                     if (IsSlowed) speed *= config.netSpeedMultiplier;
+                    else if (BreakingAway) speed = Mathf.Max(speed, config.farmerSpeed + config.breakawayLead); // 한동안 안 맞으면 도주
                     // 아이템에 맞은 뒤에는 0에서부터 다시 빨라진다
                     speedRamp = config.gooseAccelTime <= 0f ? 1f : Mathf.MoveTowards(speedRamp, 1f, dt / config.gooseAccelTime);
                     speed *= speedRamp;
                 }
+                if (IsSprinting) speed = Mathf.Max(speed, config.farmerSpeed + config.sprintLead); // 전력 질주
                 CurrentSpeed = speed;
                 Think(now);
             }
@@ -259,26 +303,15 @@ namespace Honk
             }
 
             if (lured) return;
+            Dodge(now);
 
             if (now >= nextLaneChange)
             {
-                // 농부가 바짝 따라붙었으면(잡히기 직전) 더 자주, 농부와 다른 칸으로 달아난다
-                bool close = game.farmer && game.Distance <= config.gooseEvadeDistance;
-                nextLaneChange = now + config.gooseLaneChangeInterval * Random.Range(0.85f, 1.15f) * (close ? 0.6f : 1f);
-                int last = HonkLanes.Count - 1;
-                int dir = Lane == 0 ? 1 : Lane == last ? -1 : (Random.value < 0.5f ? -1 : 1);
-                if (close && Random.value < config.gooseEvadeChance)
-                {
-                    int farmerLane = game.farmer.Lane;
-                    if (Lane != farmerLane)
-                    {
-                        // 이미 다른 칸: 농부 반대쪽으로 한 칸 더. 맨 끝이면 그 자리에 머문다 (농부 칸으로 돌아오지 않음)
-                        dir = Lane > farmerLane ? 1 : -1;
-                        if (Lane + dir < 0 || Lane + dir > last) dir = 0;
-                    }
-                    // 같은 칸이면 위에서 고른 대로 옆으로 비킨다
-                }
-                Lane += dir;
+                nextLaneChange = now + config.gooseLaneChangeInterval * Random.Range(0.6f, 1.4f);
+                int dir = Lane == 0 ? 1 : Lane == HonkLanes.Count - 1 ? -1 : (Random.value < 0.5f ? -1 : 1);
+                // 잡힐 만큼 가까울 때는 농부가 있는 칸으로는 옮기지 않는다
+                bool intoFarmer = Cornered && Lane + dir == game.farmer.Lane;
+                if (!intoFarmer) Lane += dir;
             }
 
             if (now >= nextDrop)
@@ -287,6 +320,19 @@ namespace Honk
                 track.SpawnFeatherPile(Lane, z - 1.5f);
                 game.Cue(new HudCue(CueType.FeatherDrop));
             }
+        }
+
+        // 잡힐 만큼 가까워졌는데 농부가 같은 칸이면 확률적으로 양옆 칸으로 피한다.
+        // 투망, 옥수수에 걸린 동안은 잡을 기회로 남긴다.
+        void Dodge(float now)
+        {
+            if (!Cornered || IsSlowed || IsEating || Lane != game.farmer.Lane || now < nextDodge) return;
+            nextDodge = now + config.dodgeInterval;
+            if (config.dodgeChance <= 0f || Random.value > config.dodgeChance) return;
+            int side = Random.value < 0.5f ? -1 : 1;
+            int candidate = Lane + side;
+            if (candidate < 0 || candidate >= HonkLanes.Count) candidate = Lane - side;
+            if (candidate >= 0 && candidate < HonkLanes.Count) Lane = candidate;
         }
 
         void FindWings()
