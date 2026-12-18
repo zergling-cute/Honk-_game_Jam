@@ -49,6 +49,8 @@ namespace Honk
             if (groundChunk) HonkArt.Apply(groundChunk.transform, art.ground);
             // 맵 스킨을 골랐으면 그 그림을, 아니면(또는 그 칸이 비었으면) 기본 그림을 쓴다
             var map = HonkSkins.CurrentMap(art);
+            // 하늘: 크리스마스 맵은 눈, 그 밖에는 구름
+            HonkWeather.Set(map != null && !string.IsNullOrEmpty(map.name) && map.name.Contains("Christmas"));
             Sprite groundSprite = map != null && map.ground ? map.ground : art.groundTexture;
             Sprite grassSpriteA = map != null && map.grassA ? map.grassA : art.grassTextureA;
             Sprite grassSpriteB = map != null && map.grassB ? map.grassB : art.grassTextureB;
