@@ -7,6 +7,11 @@ namespace Honk
     {
         public ObstacleKind kind = ObstacleKind.Jump;
         public int lane;
+        [Tooltip("느려지는 바닥일 때 종류 (진흙/깃털). Auto는 이름에 Feather가 있으면 깃털")]
+        public SlowSurface surface = SlowSurface.Auto;
+
+        public bool IsFeathers => surface == SlowSurface.Feathers ||
+                                  (surface == SlowSurface.Auto && name.Contains("Feather"));
         public Transform visual;
 
         public bool Knocked { get; private set; }

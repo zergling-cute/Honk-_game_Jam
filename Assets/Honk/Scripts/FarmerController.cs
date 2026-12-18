@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Honk
@@ -13,11 +14,17 @@ namespace Honk
         [Tooltip("모델이 들어가는 자식 오브젝트. 달리기/넘어짐 연출에 쓴다.")]
         public Transform visual;
 
-        public int Lane { get; private set; } = 1;
+        public int Lane { get; private set; } = HonkLanes.Center;
         public float CurrentSpeed { get; private set; }
         public int HitCount { get; private set; }
         public bool IsJumping => jumpT >= 0f;
         public bool IsStumbling => Time.time < stumbleUntil;
+
+        /// <summary>장애물에 부딪혀 넘어질 때마다 호출된다.</summary>
+        public event Action OnHit;
+
+        readonly AnimatorLink anim = new AnimatorLink();
+        HonkArtSet art;
 
         float xVelocity;
         float jumpT = -1f;
@@ -38,9 +45,26 @@ namespace Honk
             input.OnJump -= HandleJump;
         }
 
+        /// <summary>넣은 모델에 Animator가 있으면 연결한다. 연결되면 코드로 하는 흔들림 연출 대신 애니메이션을 쓴다.</summary>
+        public void BindAnimator(HonkArtSet artSet)
+        {
+            art = artSet;
+            anim.Bind(transform);
+        }
+
+        public void PlayThrow()
+        {
+            if (art) anim.Trigger(art.throwTrigger);
+        }
+
+        public void PlayCaught()
+        {
+            if (art) anim.Trigger(art.caughtTrigger);
+        }
+
         public void ResetFarmer()
         {
-            Lane = 1;
+            Lane = HonkLanes.Center;
             jumpT = -1f;
             stumbleUntil = 0f;
             slowUntil = 0f;
@@ -101,6 +125,15 @@ namespace Honk
         {
             if (!visual) return;
 
+            if (anim.Active)
+            {
+                anim.Float(art.speedParam, CurrentSpeed);
+                anim.Bool(art.jumpParam, IsJumping);
+                visual.localRotation = Quaternion.identity;
+                visual.localPosition = Vector3.zero;
+                return;
+            }
+
             Quaternion targetRot = Quaternion.identity;
             Vector3 targetPos = Vector3.zero;
 
@@ -142,7 +175,10 @@ namespace Honk
 
             if (obstacle.kind == ObstacleKind.Slow)
             {
+                // 같은 바닥을 밟고 있는 동안 그림이 계속 뜨지 않게, 느려짐이 풀렸을 때만 알린다
+                bool fresh = Time.time >= slowUntil;
                 slowUntil = Time.time + config.slowZoneTime;
+                if (fresh) game.Cue(new HudCue(obstacle.IsFeathers ? CueType.FarmerFeathers : CueType.FarmerMud));
                 return;
             }
 
@@ -150,7 +186,9 @@ namespace Honk
             HitCount++;
             stumbleUntil = Time.time + config.stumbleTime;
             jumpT = -1f;
-            game.Notify("쿵! 넘어졌다");
+            OnHit?.Invoke();
+            if (art) anim.Trigger(art.stumbleTrigger);
+            game.Cue(new HudCue(CueType.FarmerStumble));
         }
     }
 }

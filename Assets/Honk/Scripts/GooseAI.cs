@@ -3,7 +3,8 @@ using UnityEngine;
 namespace Honk
 {
     /// <summary>
-    /// 도망치는 거위. 앞쪽 장애물을 보고 레인을 바꾸거나 뛰어넘고, 가끔 깃털 뭉치를 떨어뜨린다.
+    /// 도망치는 거위. 장애물에는 절대 걸리지 않는다: 건초더미는 폴짝 뛰어넘고, 수레는 푸드덕대며 날아 넘는다.
+    /// 가끔 깃털 뭉치를 떨어뜨린다.
     /// Z 위치는 GameManager가 추격 거리에 맞춰 정해 주고, 이 스크립트는 속도와 레인, 연출만 담당한다.
     /// </summary>
     public class GooseAI : MonoBehaviour
@@ -17,11 +18,16 @@ namespace Honk
         [Tooltip("확성기에 맞거나 부딪혀 멈칫할 때 머리 위에서 도는 오브젝트")]
         public Transform stunVisual;
 
-        public int Lane { get; private set; } = 1;
+        public int Lane { get; private set; } = HonkLanes.Center;
         public float CurrentSpeed { get; private set; }
+        /// <summary>가속 배율. GameManager가 가속 중에만 1보다 크게 둔다 (기본 속도에만 곱함).</summary>
+        public float BoostMultiplier { get; set; } = 1f;
         public bool IsSlowed => Time.time < slowUntil;
         public bool IsStunned => Time.time < stunUntil;
         public bool IsEating => Time.time < eatUntil;
+
+        readonly AnimatorLink anim = new AnimatorLink();
+        HonkArtSet art;
 
         float slowUntil;
         float stunUntil;
@@ -31,18 +37,81 @@ namespace Honk
         float nextDrop;
         float xVelocity;
         float hopT = -1f;
-        Obstacle lastHit;
+        float hopHeight;
+        float hopDuration = 0.5f;
+        bool flying;
+        float surgePhase;
+        Transform wingL;
+        Transform wingR;
+
+        // 넣은 3D 모델의 날개 뼈 (팔 뼈). 날 때 코드로 퍼덕인다
+        Transform modelRoot;
+        Transform wingBoneL;
+        Transform wingBoneR;
+        Quaternion wingSetL, wingBaseL, wingSetR, wingBaseR;
+
+        /// <summary>수레를 날아 넘는 중(날개를 퍼덕임)</summary>
+        public bool IsFlying => flying && hopT >= 0f;
+
+        /// <summary>넣은 모델에 Animator가 있으면 연결한다.</summary>
+        public void BindAnimator(HonkArtSet artSet)
+        {
+            art = artSet;
+            anim.Bind(transform);
+            FindWingBones();
+        }
+
+        /// <summary>넣은 모델에서 날개(팔) 뼈를 찾는다. 이름이 LeftArm / RightArm으로 끝나는 뼈 (Mixamo: mixamorig:LeftArm).</summary>
+        void FindWingBones()
+        {
+            modelRoot = HonkArt.FindCustom(transform);
+            wingBoneL = wingBoneR = null;
+            if (!modelRoot) return;
+            foreach (var t in modelRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.EndsWith("LeftArm")) wingBoneL = t;
+                else if (t.name.EndsWith("RightArm")) wingBoneR = t;
+            }
+            if (wingBoneL) wingSetL = wingBaseL = wingBoneL.localRotation;
+            if (wingBoneR) wingSetR = wingBaseR = wingBoneR.localRotation;
+        }
+
+        // 애니메이터가 뼈를 움직인 뒤에 날개만 덧붙여 퍼덕인다
+        void LateUpdate()
+        {
+            if (!modelRoot || (!wingBoneL && !wingBoneR)) return;
+            float lift = IsFlying ? 12f + 24f * Mathf.Sin(Time.time * config.gooseFlapSpeed) : 0f;
+            FlapBone(wingBoneL, lift, ref wingSetL, ref wingBaseL);
+            FlapBone(wingBoneR, lift, ref wingSetR, ref wingBaseR);
+        }
+
+        /// <summary>날개 뼈를 모델의 앞쪽 축을 중심으로 돌려 위아래로 든다 (뼈의 로컬 축 방향과 상관없이 동작).</summary>
+        void FlapBone(Transform bone, float lift, ref Quaternion lastSet, ref Quaternion lastBase)
+        {
+            if (!bone) return;
+            // 애니메이터가 이번 프레임에 이 뼈를 다시 쓰지 않았다면, 지난번에 더한 회전을 먼저 되돌린다 (회전이 쌓이지 않게)
+            if (bone.localRotation == lastSet) bone.localRotation = lastBase;
+            lastBase = bone.localRotation;
+            if (lift != 0f)
+            {
+                float side = modelRoot.InverseTransformPoint(bone.position).x >= 0f ? 1f : -1f;
+                bone.rotation = Quaternion.AngleAxis(side * lift, modelRoot.forward) * bone.rotation;
+            }
+            lastSet = bone.localRotation;
+        }
 
         public void ResetGoose()
         {
-            Lane = 1;
+            Lane = HonkLanes.Center;
             slowUntil = stunUntil = eatUntil = lureUntil = 0f;
             hopT = -1f;
-            lastHit = null;
+            flying = false;
             xVelocity = 0f;
+            FindWings();
             CurrentSpeed = 0f;
             nextLaneChange = Time.time + config.gooseLaneChangeInterval;
             nextDrop = Time.time + config.gooseDropInterval;
+            surgePhase = Random.Range(0f, Mathf.PI * 2f);
 
             Vector3 p = transform.position;
             p.x = HonkLanes.X(Lane, config.laneWidth);
@@ -68,9 +137,11 @@ namespace Honk
             stunUntil = Mathf.Max(stunUntil, Time.time + config.megaphoneStunTime);
         }
 
-        public void ApplyCorn(int lane)
+        /// <summary>옥수수 쪽으로 한 레인만 당겨 오고, 잠깐 멈춰 먹는다.</summary>
+        public void ApplyCorn(int cornLane)
         {
-            Lane = Mathf.Clamp(lane, 0, HonkLanes.Count - 1);
+            int step = cornLane > Lane ? 1 : cornLane < Lane ? -1 : 0;
+            Lane = Mathf.Clamp(Lane + step, 0, HonkLanes.Count - 1);
             lureUntil = Time.time + config.cornLureTime;
             eatUntil = Time.time + config.laneChangeTime + config.cornEatTime;
         }
@@ -82,7 +153,7 @@ namespace Honk
 
             if (game.IsPlaying)
             {
-                float speed = config.gooseSpeed + config.gooseSpeedRamp * game.Elapsed;
+                float speed = (config.gooseSpeed + config.gooseSpeedRamp * game.Elapsed) * BoostMultiplier + Surge(game.Elapsed);
                 if (IsStunned || IsEating) speed = 0f;
                 else if (IsSlowed) speed *= config.netSpeedMultiplier;
                 CurrentSpeed = speed;
@@ -99,9 +170,13 @@ namespace Honk
             float y = 0f;
             if (hopT >= 0f)
             {
-                hopT += dt / config.gooseHopDuration;
-                if (hopT >= 1f) hopT = -1f;
-                else y = 4f * config.gooseHopHeight * hopT * (1f - hopT);
+                hopT += dt / hopDuration;
+                if (hopT >= 1f)
+                {
+                    hopT = -1f;
+                    flying = false;
+                }
+                else y = 4f * hopHeight * hopT * (1f - hopT);
             }
             p.y = y;
             transform.position = p;
@@ -109,51 +184,69 @@ namespace Honk
             UpdateVisuals(dt);
         }
 
+        /// <summary>
+        /// 빨라졌다 느려졌다 하는 속도 변화(m/s).
+        /// 거리 흔들림 D(t) = 폭 × (0.65 sin(ft) + 0.35 (sin(2.3ft + φ) - sin φ)) 의 미분이라,
+        /// 시작할 때 0에서 출발해 실제 거리가 ±폭 안에서 가까워졌다 멀어졌다 한다(평균이 한쪽으로 밀리지 않음).
+        /// </summary>
+        float Surge(float t)
+        {
+            float f = config.gooseSurgeFrequency;
+            float a = 0.65f * f * Mathf.Cos(f * t);
+            float b = 0.35f * 2.3f * f * Mathf.Cos(2.3f * f * t + surgePhase);
+            return (a + b) * config.gooseSurgeDistance;
+        }
+
         void Think(float now)
         {
             float z = transform.position.z;
 
-            // 옥수수에 끌려가는 동안은 장애물을 피하지 않는다. 부딪히면 멈칫.
-            if (now < lureUntil)
+            bool lured = now < lureUntil;
+
+            // 장애물에 걸리지 않기: 건초더미는 폴짝, 수레는 푸드덕대며 날아서 넘는다
+            var ahead = track.FindAhead(Lane, z - 0.5f, config.gooseLookAhead, true);
+            if (ahead != null && hopT < 0f && ahead.Z - z < config.gooseHopTrigger)
             {
-                var hit = track.FindAt(Lane, z, 0.9f, true);
-                if (hit != null && hit != lastHit && hit.kind != ObstacleKind.Slow)
-                {
-                    lastHit = hit;
-                    hit.Knock();
-                    stunUntil = Mathf.Max(stunUntil, now + config.gooseObstacleStunTime);
-                    game.Notify("거위가 장애물에 부딪혔다!");
-                }
-                return;
+                flying = ahead.kind == ObstacleKind.Block;
+                hopHeight = flying ? config.gooseHighHopHeight : config.gooseHopHeight;
+                hopDuration = flying ? config.gooseFlyDuration : config.gooseHopDuration;
+                hopT = 0f;
             }
 
-            var ahead = track.FindAhead(Lane, z, config.gooseLookAhead, true);
-            if (ahead != null)
-            {
-                if (ahead.kind == ObstacleKind.Block)
-                {
-                    Lane = PickFreeLane(z);
-                }
-                else if (ahead.kind == ObstacleKind.Jump && hopT < 0f && ahead.Z - z < config.gooseHopTrigger)
-                {
-                    hopT = 0f;
-                }
-            }
+            if (lured) return;
 
             if (now >= nextLaneChange)
             {
                 nextLaneChange = now + config.gooseLaneChangeInterval * Random.Range(0.6f, 1.4f);
                 int dir = Lane == 0 ? 1 : Lane == HonkLanes.Count - 1 ? -1 : (Random.value < 0.5f ? -1 : 1);
-                int candidate = Lane + dir;
-                if (!IsBlocked(candidate, z)) Lane = candidate;
+                Lane += dir;
             }
 
             if (now >= nextDrop)
             {
                 nextDrop = now + config.gooseDropInterval * Random.Range(0.7f, 1.3f);
                 track.SpawnFeatherPile(Lane, z - 1.5f);
-                game.Notify("거위가 깃털을 흘렸다!");
+                game.Cue(new HudCue(CueType.FeatherDrop));
             }
+        }
+
+        void FindWings()
+        {
+            wingL = wingR = null;
+            if (!visual) return;
+            var ph = visual.Find(HonkArt.PlaceholderName);
+            var root = ph ? ph : visual;
+            wingL = root.Find("WingL");
+            wingR = root.Find("WingR");
+        }
+
+        /// <summary>기본 도형 거위의 날개: 날 때만 위아래로 빠르게 퍼덕인다.</summary>
+        void FlapWings()
+        {
+            if (!wingL || !wingR) return;
+            float angle = IsFlying ? 35f + Mathf.Sin(Time.time * config.gooseFlapSpeed) * 45f : 0f;
+            wingL.localRotation = Quaternion.Euler(0f, 0f, -angle);
+            wingR.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
 
         bool IsBlocked(int lane, float z)
@@ -189,9 +282,38 @@ namespace Honk
 
             if (!visual) return;
 
+            if (anim.Active)
+            {
+                anim.Float(art.speedParam, CurrentSpeed);
+                // 달리기 재생 배율: 멈추면 0, 평소 1 근처, 가속하면 빨라지고 투망에 걸리면 느려진다
+                float rate = CurrentSpeed <= 0.01f ? 0f : Mathf.Clamp(CurrentSpeed / Mathf.Max(0.01f, config.gooseSpeed), 0.6f, 1.7f);
+                anim.Float(art.runRateParam, rate);
+                anim.Bool(art.jumpParam, hopT >= 0f);
+                anim.Bool(art.stunnedParam, IsStunned);
+                anim.Bool(art.eatingParam, IsEating);
+                anim.Bool(art.nettedParam, IsSlowed);
+                anim.Bool(art.flyParam, IsFlying);
+
+                // 모델에 그 동작 애니메이션이 없으면(파라미터가 없으면) 몸을 기울여서 대신 표현한다
+                Quaternion tilt = Quaternion.identity;
+                if (IsFlying && !anim.HasBool(art.flyParam)) tilt = Quaternion.Euler(Mathf.Lerp(-20f, 15f, hopT), 0f, 0f);
+                else if (IsEating && !anim.HasBool(art.eatingParam)) tilt = Quaternion.Euler(25f, 0f, 0f);
+                else if (IsStunned && !anim.HasBool(art.stunnedParam)) tilt = Quaternion.Euler(0f, Mathf.Sin(Time.time * 30f) * 15f, 0f);
+                float blend = dt <= 0f ? 1f : 1f - Mathf.Exp(-14f * dt);
+                visual.localRotation = Quaternion.Slerp(visual.localRotation, tilt, blend);
+                visual.localPosition = Vector3.zero;
+                return;
+            }
+
             Quaternion rot = Quaternion.identity;
             Vector3 pos = Vector3.zero;
-            if (IsEating)
+            FlapWings();
+            if (IsFlying)
+            {
+                // 날아오를 땐 머리를 들고, 내려올 땐 숙인다
+                rot = Quaternion.Euler(Mathf.Lerp(-20f, 15f, hopT), 0f, Mathf.Sin(Time.time * 18f) * 6f);
+            }
+            else if (IsEating)
             {
                 rot = Quaternion.Euler(25f, 0f, 0f);
             }

@@ -6,11 +6,11 @@ namespace Honk
     public class FollowCamera : MonoBehaviour
     {
         public Transform target;
-        public float height = 6.5f;
-        public float back = 7f;
+        public float height = 8.5f;
+        public float back = 8f;
         public float lookAhead = 12f;
         public float lookHeight = 1f;
-        [Range(0f, 1f)] public float lateralFollow = 0.6f;
+        [Range(0f, 1f)] public float lateralFollow = 0.5f;
         public float smoothing = 8f;
 
         float x;

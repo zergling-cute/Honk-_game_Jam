@@ -19,6 +19,8 @@ namespace Honk
         public event Action OnJump;
         public event Action OnUseItem;
         public event Action<int> OnSelectSlot;
+        /// <summary>ESC 키(안드로이드 뒤로 가기 포함)</summary>
+        public event Action OnBack;
 
         Vector2 startPos;
         bool tracking;
@@ -42,6 +44,7 @@ namespace Honk
             if (kb.digit1Key.wasPressedThisFrame) OnSelectSlot?.Invoke(0);
             if (kb.digit2Key.wasPressedThisFrame) OnSelectSlot?.Invoke(1);
             if (kb.digit3Key.wasPressedThisFrame) OnSelectSlot?.Invoke(2);
+            if (kb.escapeKey.wasPressedThisFrame) OnBack?.Invoke();
 #else
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) OnHorizontal?.Invoke(-1);
             if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) OnHorizontal?.Invoke(1);
@@ -50,6 +53,7 @@ namespace Honk
             if (Input.GetKeyDown(KeyCode.Alpha1)) OnSelectSlot?.Invoke(0);
             if (Input.GetKeyDown(KeyCode.Alpha2)) OnSelectSlot?.Invoke(1);
             if (Input.GetKeyDown(KeyCode.Alpha3)) OnSelectSlot?.Invoke(2);
+            if (Input.GetKeyDown(KeyCode.Escape)) OnBack?.Invoke();
 #endif
         }
 

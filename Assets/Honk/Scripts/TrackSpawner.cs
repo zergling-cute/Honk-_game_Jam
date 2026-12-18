@@ -5,7 +5,7 @@ namespace Honk
 {
     /// <summary>
     /// 농부 앞쪽으로 길 조각, 장애물, 아이템 상자를 계속 만들고 지나간 것은 지운다.
-    /// 한 줄(row)에는 막힌 레인이 최대 2개라서 항상 지나갈 길이 하나는 남는다.
+    /// 한 줄(row)에는 막힌 레인이 최대 (레인 수 - 2)개라서 항상 지나갈 길이 둘은 남는다.
     /// </summary>
     public class TrackSpawner : MonoBehaviour
     {
@@ -25,11 +25,31 @@ namespace Honk
         readonly List<GameObject> grounds = new List<GameObject>();
         readonly List<Obstacle> obstacles = new List<Obstacle>();
         readonly List<ItemPickup> pickups = new List<ItemPickup>();
-        readonly int[] laneOrder = { 0, 1, 2 };
+        readonly int[] laneOrder = BuildLaneOrder();
+
+        static int[] BuildLaneOrder()
+        {
+            var order = new int[HonkLanes.Count];
+            for (int i = 0; i < order.Length; i++) order[i] = i;
+            return order;
+        }
 
         Transform spawnRoot;
         float nextChunkZ;
         float nextRowZ;
+
+        /// <summary>아트 세트의 모델을 길, 장애물, 아이템 상자 원본에 적용한다. 이후 복제되는 것은 모두 새 모델을 쓴다.</summary>
+        public void ApplyArt(HonkArtSet art)
+        {
+            if (groundChunk) HonkArt.Apply(groundChunk.transform, art.ground);
+            if (hayBale) HonkArt.Apply(hayBale.transform, art.hayBale);
+            if (cart) HonkArt.Apply(cart.transform, art.cart);
+            if (mudPuddle) HonkArt.Apply(mudPuddle.transform, art.mudPuddle);
+            if (featherPile) HonkArt.Apply(featherPile.transform, art.featherPile);
+            if (netPickup) HonkArt.Apply(netPickup.transform, art.netPickup);
+            if (megaphonePickup) HonkArt.Apply(megaphonePickup.transform, art.megaphonePickup);
+            if (cornPickup) HonkArt.Apply(cornPickup.transform, art.cornPickup);
+        }
 
         void Awake()
         {
@@ -86,7 +106,7 @@ namespace Honk
             int hardCount = 0;
             foreach (int lane in laneOrder)
             {
-                if (Random.value < config.obstacleChance && hardCount < 2)
+                if (Random.value < config.obstacleChance && hardCount < HonkLanes.Count - 2)
                 {
                     var template = PickObstacle();
                     if (!template) continue;
@@ -120,7 +140,7 @@ namespace Honk
         void SpawnPickup(int lane, float z)
         {
             ItemPickup template;
-            switch (Random.Range(0, 3))
+            switch (Random.Range(0, 3)) // 아이템 3종
             {
                 case 0: template = netPickup; break;
                 case 1: template = megaphonePickup; break;

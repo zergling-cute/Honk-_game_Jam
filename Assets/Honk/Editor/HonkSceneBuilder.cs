@@ -17,6 +17,24 @@ namespace Honk.EditorTools
         const string MaterialDir = "Assets/Honk/Generated/Materials";
         const string ScenePath = "Assets/Honk/Generated/HonkPrototype.unity";
         const string ConfigPath = "Assets/Honk/Generated/HonkConfig.asset";
+        const string ArtDir = "Assets/Honk/Art";
+        public const string ArtPath = "Assets/Honk/Art/HonkArt.asset";
+
+        /// <summary>스크립트가 컴파일될 때마다 설정 에셋을 새 버전 값으로 한 번 옮긴다(씬을 다시 만들지 않아도 적용).</summary>
+        [InitializeOnLoadMethod]
+        static void AutoMigrateConfig()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                var config = AssetDatabase.LoadAssetAtPath<HonkConfig>(ConfigPath);
+                if (config != null && config.Migrate())
+                {
+                    EditorUtility.SetDirty(config);
+                    AssetDatabase.SaveAssets();
+                    Debug.Log("[Honk] HonkConfig를 새 버전 값으로 업데이트했습니다 (v" + HonkConfig.CurrentDataVersion + ").");
+                }
+            };
+        }
 
         [MenuItem("Honk/Build Prototype Scene", priority = 0)]
         public static void Build()
@@ -31,8 +49,16 @@ namespace Honk.EditorTools
             if (config == null)
             {
                 config = ScriptableObject.CreateInstance<HonkConfig>();
+                config.Migrate();
                 AssetDatabase.CreateAsset(config, ConfigPath);
             }
+            else if (config.Migrate())
+            {
+                EditorUtility.SetDirty(config);
+                Debug.Log("[Honk] 예전 HonkConfig를 레인 5개용 값으로 업데이트했습니다.");
+            }
+
+            var art = LoadOrCreateArt();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var m = new Palette();
@@ -86,7 +112,7 @@ namespace Honk.EditorTools
             var cam = camGO.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = sky;
-            cam.fieldOfView = 60f;
+            cam.fieldOfView = 65f;
             cam.nearClipPlane = 0.3f;
             cam.farClipPlane = 200f;
             camGO.AddComponent<AudioListener>();
@@ -98,9 +124,9 @@ namespace Honk.EditorTools
             // 원본(템플릿) 오브젝트: 실행 중 복제해서 쓴다
             var templates = new GameObject("Templates (inactive)").transform;
             var ground = BuildGround(templates, m, config);
-            var hay = BuildObstacle(templates, "HayBale", ObstacleKind.Jump, new Vector3(2f, 0.9f, 1f), m);
-            var cart = BuildObstacle(templates, "Cart", ObstacleKind.Block, new Vector3(2.1f, 1.9f, 2.2f), m);
-            var mud = BuildObstacle(templates, "MudPuddle", ObstacleKind.Slow, new Vector3(1.8f, 0.3f, 1.8f), m);
+            var hay = BuildObstacle(templates, "HayBale", ObstacleKind.Jump, new Vector3(1.7f, 0.9f, 1f), m);
+            var cart = BuildObstacle(templates, "Cart", ObstacleKind.Block, new Vector3(1.8f, 1.9f, 2.2f), m);
+            var mud = BuildObstacle(templates, "MudPuddle", ObstacleKind.Slow, new Vector3(1.6f, 0.3f, 1.6f), m);
             var feathers = BuildObstacle(templates, "FeatherPile", ObstacleKind.Slow, new Vector3(1.4f, 0.3f, 1.4f), m);
             var netPickup = BuildPickup(templates, "NetPickup", ItemType.Net, m);
             var megaPickup = BuildPickup(templates, "MegaphonePickup", ItemType.Megaphone, m);
@@ -111,6 +137,7 @@ namespace Honk.EditorTools
             for (int i = 0; i < templates.childCount; i++) templates.GetChild(i).gameObject.SetActive(false);
 
             // 연결
+            gm.art = art; hud.art = art;
             gm.config = config; gm.farmer = farmer; gm.goose = goose; gm.track = track; gm.items = items; gm.input = input;
 
             farmer.config = config; farmer.game = gm; farmer.input = input; farmer.items = items; farmer.visual = farmerVisual;
@@ -128,6 +155,9 @@ namespace Honk.EditorTools
 
             hud.game = gm; hud.items = items; hud.config = config;
 
+            // 아트 세트에 넣어 둔 모델이 있으면 씬에 바로 보이게 적용
+            gm.ApplyArt();
+
             // 저장
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -139,7 +169,46 @@ namespace Honk.EditorTools
             EditorUtility.DisplayDialog("Honk!",
                 "프로토타입 씬을 만들었습니다.\n\n" + ScenePath +
                 "\n\nGame 뷰 해상도를 1080x1920(세로)로 맞추고 Play를 누르세요.\n" +
-                "밸런스 수치는 Generated/HonkConfig 에셋에서 조정합니다.", "확인");
+                "밸런스 수치: Generated/HonkConfig\n" +
+                "모델과 UI 이미지: Art/HonkArt (인스펙터에 끌어다 넣기)", "확인");
+        }
+
+        [MenuItem("Honk/Select Art Set (모델, 이미지 넣기)", priority = 20)]
+        public static void SelectArt()
+        {
+            EnsureFolder("Assets/Honk");
+            var art = LoadOrCreateArt();
+            Selection.activeObject = art;
+            EditorGUIUtility.PingObject(art);
+        }
+
+        [MenuItem("Honk/Apply Art To Open Scene", priority = 21)]
+        public static void ApplyArtToOpenScene()
+        {
+            var gm = Object.FindAnyObjectByType<GameManager>(FindObjectsInactive.Include);
+            if (gm == null)
+            {
+                EditorUtility.DisplayDialog("Honk!", "열린 씬에 HonkGame(GameManager)이 없습니다. 프로토타입 씬을 먼저 여세요.", "확인");
+                return;
+            }
+            if (gm.art == null) gm.art = LoadOrCreateArt();
+            var hud = gm.GetComponent<HonkHUD>();
+            if (hud && hud.art == null) hud.art = gm.art;
+            gm.ApplyArt();
+            EditorUtility.SetDirty(gm);
+            EditorSceneManager.MarkSceneDirty(gm.gameObject.scene);
+            Debug.Log("[Honk] 아트 세트를 씬에 적용했습니다. 저장(Ctrl+S)하면 유지됩니다.");
+        }
+
+        static HonkArtSet LoadOrCreateArt()
+        {
+            var art = AssetDatabase.LoadAssetAtPath<HonkArtSet>(ArtPath);
+            if (art != null) return art;
+            EnsureFolder(ArtDir);
+            art = ScriptableObject.CreateInstance<HonkArtSet>();
+            AssetDatabase.CreateAsset(art, ArtPath);
+            AssetDatabase.SaveAssets();
+            return art;
         }
 
         [MenuItem("Honk/Open Prototype Scene", priority = 1)]
@@ -158,35 +227,37 @@ namespace Honk.EditorTools
 
         static Transform BuildFarmerVisual(Transform root, Palette m)
         {
-            var v = NewChild("Visual", root);
-            Prim(PrimitiveType.Capsule, "Body", v, new Vector3(0f, 0.85f, 0f), new Vector3(0.8f, 0.75f, 0.6f), m.Overalls);
-            Prim(PrimitiveType.Cube, "Shirt", v, new Vector3(0f, 1.3f, 0f), new Vector3(0.82f, 0.32f, 0.62f), m.Shirt);
-            Prim(PrimitiveType.Capsule, "ArmL", v, new Vector3(-0.5f, 1.15f, 0f), new Vector3(0.22f, 0.35f, 0.22f), m.Shirt);
-            Prim(PrimitiveType.Capsule, "ArmR", v, new Vector3(0.5f, 1.15f, 0f), new Vector3(0.22f, 0.35f, 0.22f), m.Shirt);
-            Prim(PrimitiveType.Cube, "BootL", v, new Vector3(-0.18f, 0.08f, 0.05f), new Vector3(0.25f, 0.16f, 0.4f), m.Boot);
-            Prim(PrimitiveType.Cube, "BootR", v, new Vector3(0.18f, 0.08f, 0.05f), new Vector3(0.25f, 0.16f, 0.4f), m.Boot);
-            Prim(PrimitiveType.Sphere, "Head", v, new Vector3(0f, 1.85f, 0f), Vector3.one * 0.55f, m.Skin);
-            Prim(PrimitiveType.Cylinder, "HatBrim", v, new Vector3(0f, 2.08f, 0f), new Vector3(1.1f, 0.03f, 1.1f), m.Straw);
-            Prim(PrimitiveType.Cylinder, "HatTop", v, new Vector3(0f, 2.2f, 0f), new Vector3(0.55f, 0.12f, 0.55f), m.Straw);
-            Prim(PrimitiveType.Cube, "NetBasket", v, new Vector3(0f, 1.15f, -0.42f), new Vector3(0.6f, 0.6f, 0.3f), m.Wood);
+            var v = NewChild(HonkArt.VisualName, root);
+            var ph = NewChild(HonkArt.PlaceholderName, v);
+            Prim(PrimitiveType.Capsule, "Body", ph, new Vector3(0f, 0.85f, 0f), new Vector3(0.8f, 0.75f, 0.6f), m.Overalls);
+            Prim(PrimitiveType.Cube, "Shirt", ph, new Vector3(0f, 1.3f, 0f), new Vector3(0.82f, 0.32f, 0.62f), m.Shirt);
+            Prim(PrimitiveType.Capsule, "ArmL", ph, new Vector3(-0.5f, 1.15f, 0f), new Vector3(0.22f, 0.35f, 0.22f), m.Shirt);
+            Prim(PrimitiveType.Capsule, "ArmR", ph, new Vector3(0.5f, 1.15f, 0f), new Vector3(0.22f, 0.35f, 0.22f), m.Shirt);
+            Prim(PrimitiveType.Cube, "BootL", ph, new Vector3(-0.18f, 0.08f, 0.05f), new Vector3(0.25f, 0.16f, 0.4f), m.Boot);
+            Prim(PrimitiveType.Cube, "BootR", ph, new Vector3(0.18f, 0.08f, 0.05f), new Vector3(0.25f, 0.16f, 0.4f), m.Boot);
+            Prim(PrimitiveType.Sphere, "Head", ph, new Vector3(0f, 1.85f, 0f), Vector3.one * 0.55f, m.Skin);
+            Prim(PrimitiveType.Cylinder, "HatBrim", ph, new Vector3(0f, 2.08f, 0f), new Vector3(1.1f, 0.03f, 1.1f), m.Straw);
+            Prim(PrimitiveType.Cylinder, "HatTop", ph, new Vector3(0f, 2.2f, 0f), new Vector3(0.55f, 0.12f, 0.55f), m.Straw);
+            Prim(PrimitiveType.Cube, "NetBasket", ph, new Vector3(0f, 1.15f, -0.42f), new Vector3(0.6f, 0.6f, 0.3f), m.Wood);
             return v;
         }
 
         static Transform BuildGooseVisual(Transform root, Palette m, out GameObject netVisual, out Transform stunVisual)
         {
-            var v = NewChild("Visual", root);
-            Prim(PrimitiveType.Sphere, "Body", v, new Vector3(0f, 0.75f, 0f), new Vector3(0.9f, 0.75f, 1.25f), m.White);
-            Prim(PrimitiveType.Sphere, "Tail", v, new Vector3(0f, 0.95f, -0.6f), new Vector3(0.45f, 0.35f, 0.4f), m.White);
-            Prim(PrimitiveType.Sphere, "WingL", v, new Vector3(-0.45f, 0.85f, -0.05f), new Vector3(0.15f, 0.45f, 0.8f), m.WhiteShade);
-            Prim(PrimitiveType.Sphere, "WingR", v, new Vector3(0.45f, 0.85f, -0.05f), new Vector3(0.15f, 0.45f, 0.8f), m.WhiteShade);
-            Prim(PrimitiveType.Capsule, "Neck", v, new Vector3(0f, 1.35f, 0.45f), new Vector3(0.24f, 0.42f, 0.24f), m.White);
-            Prim(PrimitiveType.Sphere, "Head", v, new Vector3(0f, 1.78f, 0.55f), new Vector3(0.42f, 0.4f, 0.48f), m.White);
-            Prim(PrimitiveType.Cube, "Beak", v, new Vector3(0f, 1.74f, 0.85f), new Vector3(0.16f, 0.12f, 0.32f), m.Orange);
-            Prim(PrimitiveType.Cube, "Ribbon", v, new Vector3(0f, 1.45f, 0.5f), new Vector3(0.32f, 0.1f, 0.32f), m.Red);
-            Prim(PrimitiveType.Cylinder, "LegL", v, new Vector3(-0.2f, 0.2f, 0f), new Vector3(0.08f, 0.2f, 0.08f), m.Orange);
-            Prim(PrimitiveType.Cylinder, "LegR", v, new Vector3(0.2f, 0.2f, 0f), new Vector3(0.08f, 0.2f, 0.08f), m.Orange);
-            Prim(PrimitiveType.Cube, "FootL", v, new Vector3(-0.2f, 0.03f, 0.08f), new Vector3(0.25f, 0.05f, 0.3f), m.Orange);
-            Prim(PrimitiveType.Cube, "FootR", v, new Vector3(0.2f, 0.03f, 0.08f), new Vector3(0.25f, 0.05f, 0.3f), m.Orange);
+            var v = NewChild(HonkArt.VisualName, root);
+            var ph = NewChild(HonkArt.PlaceholderName, v);
+            Prim(PrimitiveType.Sphere, "Body", ph, new Vector3(0f, 0.75f, 0f), new Vector3(0.9f, 0.75f, 1.25f), m.White);
+            Prim(PrimitiveType.Sphere, "Tail", ph, new Vector3(0f, 0.95f, -0.6f), new Vector3(0.45f, 0.35f, 0.4f), m.White);
+            Prim(PrimitiveType.Sphere, "WingL", ph, new Vector3(-0.45f, 0.85f, -0.05f), new Vector3(0.15f, 0.45f, 0.8f), m.WhiteShade);
+            Prim(PrimitiveType.Sphere, "WingR", ph, new Vector3(0.45f, 0.85f, -0.05f), new Vector3(0.15f, 0.45f, 0.8f), m.WhiteShade);
+            Prim(PrimitiveType.Capsule, "Neck", ph, new Vector3(0f, 1.35f, 0.45f), new Vector3(0.24f, 0.42f, 0.24f), m.White);
+            Prim(PrimitiveType.Sphere, "Head", ph, new Vector3(0f, 1.78f, 0.55f), new Vector3(0.42f, 0.4f, 0.48f), m.White);
+            Prim(PrimitiveType.Cube, "Beak", ph, new Vector3(0f, 1.74f, 0.85f), new Vector3(0.16f, 0.12f, 0.32f), m.Orange);
+            Prim(PrimitiveType.Cube, "Ribbon", ph, new Vector3(0f, 1.45f, 0.5f), new Vector3(0.32f, 0.1f, 0.32f), m.Red);
+            Prim(PrimitiveType.Cylinder, "LegL", ph, new Vector3(-0.2f, 0.2f, 0f), new Vector3(0.08f, 0.2f, 0.08f), m.Orange);
+            Prim(PrimitiveType.Cylinder, "LegR", ph, new Vector3(0.2f, 0.2f, 0f), new Vector3(0.08f, 0.2f, 0.08f), m.Orange);
+            Prim(PrimitiveType.Cube, "FootL", ph, new Vector3(-0.2f, 0.03f, 0.08f), new Vector3(0.25f, 0.05f, 0.3f), m.Orange);
+            Prim(PrimitiveType.Cube, "FootR", ph, new Vector3(0.2f, 0.03f, 0.08f), new Vector3(0.25f, 0.05f, 0.3f), m.Orange);
 
             // 투망에 걸렸을 때 덮이는 그물
             var net = NewChild("NetVisual", v);
@@ -216,13 +287,18 @@ namespace Honk.EditorTools
         {
             float len = config.chunkLength;
             float w = config.laneWidth;
-            var g = NewChild("GroundChunk", parent);
+            var root = NewChild("GroundChunk", parent);
+            var g = NewChild(HonkArt.PlaceholderName, NewChild(HonkArt.VisualName, root));
             Prim(PrimitiveType.Cube, "Grass", g, new Vector3(0f, -0.3f, 0f), new Vector3(40f, 0.5f, len), m.Grass);
-            Prim(PrimitiveType.Cube, "Path", g, new Vector3(0f, -0.05f, 0f), new Vector3(w * 3f + 0.6f, 0.1f, len), m.Dirt);
-            Prim(PrimitiveType.Cube, "LaneLineL", g, new Vector3(-w * 0.5f, 0.005f, 0f), new Vector3(0.08f, 0.02f, len), m.DirtLight);
-            Prim(PrimitiveType.Cube, "LaneLineR", g, new Vector3(w * 0.5f, 0.005f, 0f), new Vector3(0.08f, 0.02f, len), m.DirtLight);
+            float halfPath = w * HonkLanes.Count * 0.5f;
+            Prim(PrimitiveType.Cube, "Path", g, new Vector3(0f, -0.05f, 0f), new Vector3(halfPath * 2f + 0.6f, 0.1f, len), m.Dirt);
+            for (int i = 1; i < HonkLanes.Count; i++)
+            {
+                float x = -halfPath + i * w;
+                Prim(PrimitiveType.Cube, "LaneLine" + i, g, new Vector3(x, 0.005f, 0f), new Vector3(0.08f, 0.02f, len), m.DirtLight);
+            }
 
-            float fenceX = w * 1.5f + 1.4f;
+            float fenceX = halfPath + 1.2f;
             foreach (float side in new[] { -1f, 1f })
             {
                 Prim(PrimitiveType.Cube, "Rail", g, new Vector3(side * fenceX, 0.7f, 0f), new Vector3(0.08f, 0.1f, len), m.Wood);
@@ -232,7 +308,7 @@ namespace Honk.EditorTools
                     Prim(PrimitiveType.Cube, "Post", g, new Vector3(side * fenceX, 0.5f, z), new Vector3(0.15f, 1f, 0.15f), m.Wood);
                 }
             }
-            return g.gameObject;
+            return root.gameObject;
         }
 
         static Obstacle BuildObstacle(Transform parent, string name, ObstacleKind kind, Vector3 size, Palette m)
@@ -244,25 +320,26 @@ namespace Honk.EditorTools
             box.center = new Vector3(0f, size.y * 0.5f, 0f);
             var o = root.gameObject.AddComponent<Obstacle>();
             o.kind = kind;
-            var v = NewChild("Visual", root);
-            o.visual = v;
+            o.surface = name == "FeatherPile" ? SlowSurface.Feathers : name == "MudPuddle" ? SlowSurface.Mud : SlowSurface.Auto;
+            o.visual = NewChild(HonkArt.VisualName, root);
+            var v = NewChild(HonkArt.PlaceholderName, o.visual);
 
             switch (name)
             {
                 case "HayBale":
-                    Prim(PrimitiveType.Cube, "Hay", v, new Vector3(0f, 0.45f, 0f), new Vector3(2f, 0.9f, 1f), m.Hay);
-                    Prim(PrimitiveType.Cube, "BandL", v, new Vector3(-0.5f, 0.45f, 0f), new Vector3(0.06f, 0.92f, 1.02f), m.Wood);
-                    Prim(PrimitiveType.Cube, "BandR", v, new Vector3(0.5f, 0.45f, 0f), new Vector3(0.06f, 0.92f, 1.02f), m.Wood);
+                    Prim(PrimitiveType.Cube, "Hay", v, new Vector3(0f, 0.45f, 0f), new Vector3(1.7f, 0.9f, 1f), m.Hay);
+                    Prim(PrimitiveType.Cube, "BandL", v, new Vector3(-0.42f, 0.45f, 0f), new Vector3(0.06f, 0.92f, 1.02f), m.Wood);
+                    Prim(PrimitiveType.Cube, "BandR", v, new Vector3(0.42f, 0.45f, 0f), new Vector3(0.06f, 0.92f, 1.02f), m.Wood);
                     break;
                 case "Cart":
-                    Prim(PrimitiveType.Cube, "Bed", v, new Vector3(0f, 1f, 0f), new Vector3(2f, 1f, 2f), m.Wood);
-                    Prim(PrimitiveType.Sphere, "Sack", v, new Vector3(0f, 1.65f, 0f), new Vector3(1.2f, 0.5f, 1.2f), m.Hay);
-                    foreach (float sx in new[] { -1.05f, 1.05f })
+                    Prim(PrimitiveType.Cube, "Bed", v, new Vector3(0f, 1f, 0f), new Vector3(1.7f, 1f, 2f), m.Wood);
+                    Prim(PrimitiveType.Sphere, "Sack", v, new Vector3(0f, 1.65f, 0f), new Vector3(1.1f, 0.5f, 1.2f), m.Hay);
+                    foreach (float sx in new[] { -0.9f, 0.9f })
                         foreach (float sz in new[] { -0.6f, 0.6f })
                             Prim(PrimitiveType.Cylinder, "Wheel", v, new Vector3(sx, 0.45f, sz), new Vector3(0.9f, 0.06f, 0.9f), m.Dark, new Vector3(0f, 0f, 90f));
                     break;
                 case "MudPuddle":
-                    Prim(PrimitiveType.Cylinder, "Mud", v, new Vector3(0f, 0.02f, 0f), new Vector3(1.8f, 0.02f, 1.8f), m.Mud);
+                    Prim(PrimitiveType.Cylinder, "Mud", v, new Vector3(0f, 0.02f, 0f), new Vector3(1.6f, 0.02f, 1.6f), m.Mud);
                     break;
                 default: // FeatherPile
                     Prim(PrimitiveType.Sphere, "F0", v, new Vector3(0f, 0.12f, 0f), new Vector3(0.6f, 0.25f, 0.6f), m.White);
@@ -284,10 +361,10 @@ namespace Honk.EditorTools
             var p = root.gameObject.AddComponent<ItemPickup>();
             p.type = type;
             Prim(PrimitiveType.Cylinder, "Base", root, new Vector3(0f, 0.03f, 0f), new Vector3(1.2f, 0.02f, 1.2f), m.PickupRing);
-            var v = NewChild("Visual", root);
+            var v = NewChild(HonkArt.VisualName, root);
             v.localPosition = new Vector3(0f, 1f, 0f);
             p.visual = v;
-            BuildItemShape(type, v, m, 1f);
+            BuildItemShape(type, NewChild(HonkArt.PlaceholderName, v), m, 1f);
             return p;
         }
 
@@ -295,21 +372,22 @@ namespace Honk.EditorTools
         {
             var root = NewChild(name, parent);
             var p = root.gameObject.AddComponent<ItemProjectile>();
+            var ph = NewChild(HonkArt.PlaceholderName, NewChild(HonkArt.VisualName, root));
             switch (type)
             {
                 case ItemType.Net:
-                    Prim(PrimitiveType.Cube, "Net", root, Vector3.zero, new Vector3(1.4f, 0.04f, 1.4f), m.Net);
+                    Prim(PrimitiveType.Cube, "Net", ph, Vector3.zero, new Vector3(1.4f, 0.04f, 1.4f), m.Net);
                     foreach (float sx in new[] { -0.7f, 0.7f })
                         foreach (float sz in new[] { -0.7f, 0.7f })
-                            Prim(PrimitiveType.Sphere, "Weight", root, new Vector3(sx, 0f, sz), Vector3.one * 0.15f, m.Dark);
+                            Prim(PrimitiveType.Sphere, "Weight", ph, new Vector3(sx, 0f, sz), Vector3.one * 0.15f, m.Dark);
                     break;
                 case ItemType.Megaphone:
                     p.growScale = true;
                     p.growTo = 4f;
-                    Prim(PrimitiveType.Cylinder, "Wave", root, Vector3.zero, new Vector3(0.6f, 0.02f, 0.6f), m.Yellow, new Vector3(90f, 0f, 0f));
+                    Prim(PrimitiveType.Cylinder, "Wave", ph, Vector3.zero, new Vector3(0.6f, 0.02f, 0.6f), m.Yellow, new Vector3(90f, 0f, 0f));
                     break;
                 default:
-                    BuildItemShape(ItemType.Corn, root, m, 0.8f);
+                    BuildItemShape(ItemType.Corn, ph, m, 0.8f);
                     break;
             }
             return p;
