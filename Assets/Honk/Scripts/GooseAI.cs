@@ -120,6 +120,20 @@ namespace Honk
             UpdateVisuals(0f);
         }
 
+        /// <summary>놓쳤을 때 연출용: 농부와 같은 레인으로 바로 옮기고 걸려 있던 상태를 푼다.</summary>
+        public void BeginEscape(int lane)
+        {
+            Lane = Mathf.Clamp(lane, 0, HonkLanes.Count - 1);
+            slowUntil = stunUntil = eatUntil = lureUntil = 0f;
+            hopT = -1f;
+            flying = false;
+            xVelocity = 0f;
+            Vector3 p = transform.position;
+            p.x = HonkLanes.X(Lane, config.laneWidth);
+            p.y = 0f;
+            transform.position = p;
+        }
+
         public void SetZ(float z)
         {
             Vector3 p = transform.position;
@@ -151,7 +165,18 @@ namespace Honk
             float now = Time.time;
             float dt = Time.deltaTime;
 
-            if (game.IsPlaying)
+            if (game.IsEnding)
+            {
+                // 놓쳤을 때 연출: 신나게 달려 나가다가 마지막 구도에서 그대로 멈춘다
+                // 잡혔을 때는 제자리 (붙잡혀 버둥거리는 모습은 UpdateVisuals에서)
+                CurrentSpeed = !game.EndingCaught && game.EndingProgress < 1f ? config.gooseSpeed * 1.5f : 0f;
+            }
+            else if (game.IsOpening)
+            {
+                // 시작 연출: 위치는 GameManager가 옮기고, 여기서는 전력 질주하는 모습만
+                CurrentSpeed = config.gooseSpeed * 1.7f;
+            }
+            else if (game.IsPlaying)
             {
                 float speed = (config.gooseSpeed + config.gooseSpeedRamp * game.Elapsed) * BoostMultiplier + Surge(game.Elapsed);
                 if (IsStunned || IsEating) speed = 0f;
@@ -217,8 +242,22 @@ namespace Honk
 
             if (now >= nextLaneChange)
             {
-                nextLaneChange = now + config.gooseLaneChangeInterval * Random.Range(0.6f, 1.4f);
-                int dir = Lane == 0 ? 1 : Lane == HonkLanes.Count - 1 ? -1 : (Random.value < 0.5f ? -1 : 1);
+                // 농부가 바짝 따라붙었으면(잡히기 직전) 더 자주, 농부와 다른 칸으로 달아난다
+                bool close = game.farmer && game.Distance <= config.gooseEvadeDistance;
+                nextLaneChange = now + config.gooseLaneChangeInterval * Random.Range(0.85f, 1.15f) * (close ? 0.6f : 1f);
+                int last = HonkLanes.Count - 1;
+                int dir = Lane == 0 ? 1 : Lane == last ? -1 : (Random.value < 0.5f ? -1 : 1);
+                if (close && Random.value < config.gooseEvadeChance)
+                {
+                    int farmerLane = game.farmer.Lane;
+                    if (Lane != farmerLane)
+                    {
+                        // 이미 다른 칸: 농부 반대쪽으로 한 칸 더. 맨 끝이면 그 자리에 머문다 (농부 칸으로 돌아오지 않음)
+                        dir = Lane > farmerLane ? 1 : -1;
+                        if (Lane + dir < 0 || Lane + dir > last) dir = 0;
+                    }
+                    // 같은 칸이면 위에서 고른 대로 옆으로 비킨다
+                }
                 Lane += dir;
             }
 
@@ -269,24 +308,38 @@ namespace Honk
             return Lane;
         }
 
+        GooseGlow glow;
+
         void UpdateVisuals(float dt)
         {
+            // 잡을 수 있을 때: 모델 테두리가 노랗게 번쩍
+            bool catchable = game && game.CatchReady;
+            if (catchable && !glow) glow = gameObject.AddComponent<GooseGlow>();
+            if (glow) glow.Set(visual, catchable);
+
             if (netVisual) netVisual.SetActive(IsSlowed);
 
             if (stunVisual)
             {
-                bool stunned = IsStunned;
+                // 기절 별은 HUD가 거위 머리 위에 그린다 (3D 공 모양 별은 쓰지 않음)
+                bool stunned = false;
                 if (stunVisual.gameObject.activeSelf != stunned) stunVisual.gameObject.SetActive(stunned);
                 if (stunned) stunVisual.Rotate(0f, 360f * dt, 0f, Space.Self);
             }
 
             if (!visual) return;
 
+            // 농부에게 붙잡혔다: 살짝 들린 채 좌우로 버둥버둥, 발은 허공에서 계속 달린다
+            bool held = game && game.Celebrating;
+            Quaternion heldRot = Quaternion.Euler(-10f, 0f, Mathf.Sin(Time.time * 17f) * 14f);
+            Vector3 heldPos = new Vector3(0f, 0.45f + Mathf.Abs(Mathf.Sin(Time.time * 17f)) * 0.08f, 0f);
+
             if (anim.Active)
             {
                 anim.Float(art.speedParam, CurrentSpeed);
                 // 달리기 재생 배율: 멈추면 0, 평소 1 근처, 가속하면 빨라지고 투망에 걸리면 느려진다
                 float rate = CurrentSpeed <= 0.01f ? 0f : Mathf.Clamp(CurrentSpeed / Mathf.Max(0.01f, config.gooseSpeed), 0.6f, 1.7f);
+                if (held) rate = 1.6f;
                 anim.Float(art.runRateParam, rate);
                 anim.Bool(art.jumpParam, hopT >= 0f);
                 anim.Bool(art.stunnedParam, IsStunned);
@@ -299,9 +352,10 @@ namespace Honk
                 if (IsFlying && !anim.HasBool(art.flyParam)) tilt = Quaternion.Euler(Mathf.Lerp(-20f, 15f, hopT), 0f, 0f);
                 else if (IsEating && !anim.HasBool(art.eatingParam)) tilt = Quaternion.Euler(25f, 0f, 0f);
                 else if (IsStunned && !anim.HasBool(art.stunnedParam)) tilt = Quaternion.Euler(0f, Mathf.Sin(Time.time * 30f) * 15f, 0f);
+                if (held) tilt = heldRot;
                 float blend = dt <= 0f ? 1f : 1f - Mathf.Exp(-14f * dt);
                 visual.localRotation = Quaternion.Slerp(visual.localRotation, tilt, blend);
-                visual.localPosition = Vector3.zero;
+                visual.localPosition = held ? Vector3.Lerp(visual.localPosition, heldPos, blend) : Vector3.zero;
                 return;
             }
 
@@ -328,6 +382,11 @@ namespace Honk
                 rot = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * rate * 0.5f) * 10f);
             }
 
+            if (held)
+            {
+                rot = heldRot;
+                pos = heldPos;
+            }
             float k = dt <= 0f ? 1f : 1f - Mathf.Exp(-14f * dt);
             visual.localRotation = Quaternion.Slerp(visual.localRotation, rot, k);
             visual.localPosition = Vector3.Lerp(visual.localPosition, pos, k);

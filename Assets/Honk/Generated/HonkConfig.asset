@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5917a467c0603800b6affc0f95f03def, type: 3}
   m_Name: HonkConfig
   m_EditorClassIdentifier: Assembly-CSharp::Honk.HonkConfig
-  dataVersion: 7
+  dataVersion: 9
   laneWidth: 2
   laneChangeTime: 0.15
   farmerSpeed: 12
@@ -25,11 +25,13 @@ MonoBehaviour:
   boostChance: 0.4
   boostSpeedMultiplier: 1.4
   boostDuration: 2.5
-  gooseSpeed: 12
+  gooseSpeed: 12.3
   gooseSpeedRamp: 0
   gooseSurgeDistance: 5
   gooseSurgeFrequency: 1.1
-  gooseLaneChangeInterval: 1.8
+  gooseLaneChangeInterval: 2
+  gooseEvadeDistance: 8
+  gooseEvadeChance: 0.85
   gooseLookAhead: 7
   gooseHopHeight: 1.2
   gooseHighHopHeight: 2.6
@@ -39,23 +41,36 @@ MonoBehaviour:
   gooseFlapSpeed: 38
   gooseDropInterval: 6
   gooseVisualOffset: 1
+  startDashTime: 2
+  startDashFrom: 3
+  escapeSceneTime: 2.4
+  escapeSceneHold: 0.6
+  escapeSceneFrom: 1.2
+  escapeSceneTo: 7.5
+  resultPopupDelay: 2.2
+  resultPopupDelayCaught: 1.2
+  catchSceneTime: 1.3
+  catchSceneHold: 1.2
+  catchSceneGap: 0.3
   startDistance: 30
   escapeDistance: 60
   dangerDistance: 10
   parTime: 60
-  netSpeedMultiplier: 0.65
-  netDuration: 2
+  netSpeedMultiplier: 0.72
+  netDuration: 1.7
   netCooldown: 1
-  megaphoneStunTime: 1.5
+  megaphoneStunTime: 0.8
   megaphoneCooldown: 6
   megaphoneReactionDelay: 0.45
-  cornEatTime: 0.6
+  cornEatTime: 0.08
   cornLureTime: 2.5
   cornCooldown: 1
+  hitIgnoreObstacleTime: 3
   startingCharges: 1
   maxCharges: 3
   projectileFlightTime: 0.6
   projectileArc: 3
+  loadingTime: 2.5
   comicOncePerLaunch: 0
   resumeCountdown: 3
   chunkLength: 20
@@ -65,6 +80,6 @@ MonoBehaviour:
   rowSpacingMin: 9
   rowSpacingMax: 14
   obstacleChance: 0.32
-  pickupChance: 0.14
+  pickupChance: 0.12
   jumpWeight: 0.45
   blockWeight: 0.35

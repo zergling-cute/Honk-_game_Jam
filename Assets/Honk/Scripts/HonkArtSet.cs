@@ -50,6 +50,13 @@ namespace Honk
 
         [Header("3D 길 조각 (길이 = 설정의 Chunk Length, 기본 20m)")]
         public ModelSlot ground = new ModelSlot();
+        [Tooltip("기본 길 바닥에 입히는 그림 (세로로 긴 그림. 길 한 조각에 한 장씩 이어 붙는다). 비우면 단색 흙길")]
+        public Sprite groundTexture;
+        [Tooltip("길 양옆 잔디에 입히는 그림 두 장. 길 조각마다 번갈아 나온다 (한 장만 넣으면 그것만)")]
+        public Sprite grassTextureA;
+        public Sprite grassTextureB;
+        [Tooltip("잔디 그림을 가로로 몇 번 이어 붙일지 (잔디 판 너비 40m 기준)")]
+        public float grassTilesAcross = 4f;
 
         [Header("3D 아이템 상자 (길 위에서 줍는 것)")]
         public ModelSlot netPickup = new ModelSlot();
@@ -145,12 +152,22 @@ namespace Honk
         public Sprite toggleOn;
         [Tooltip("꺼짐 스위치")]
         public Sprite toggleOff;
+        [Tooltip("설정창 위쪽 제목 판 (톱니까지 그려진 그림). 비우면 톱니 아이콘만")]
+        public Sprite settingsHeader;
+        [Tooltip("설정 줄 바탕 (좌우 9-slice). 비우면 옅은 갈색 둥근 상자")]
+        public Sprite settingsRow;
+        [Tooltip("설정창 닫기 버튼 (X까지 그려진 그림). 비우면 빨간 원 + X")]
+        public Sprite closeButton;
 
         [Header("메인 화면")]
         [Tooltip("메인 화면 배경 (세로 9:16)")]
         public Sprite menuBackground;
-        [Tooltip("시작 연출에서 왼쪽에서 걸어 나와 로고 위에서 꽥 하는 거위")]
+        [Tooltip("시작 연출에서 로고 간판 뒤에서 갑자기 튀어나와 꽥 하는 거위")]
         public Sprite introGoose;
+        [Tooltip("로고 그림 안에서 거위가 놓이는 자리 (0~1, 왼쪽 아래 기준 x, y, 너비, 높이)")]
+        public Rect logoGooseArea = new Rect(0.0989f, 0.6483f, 0.247f, 0.3649f);
+        [Tooltip("로고 그림 안에서 꽥 효과선이 놓이는 자리 (0~1)")]
+        public Rect logoBurstArea = new Rect(0.3139f, 0.8923f, 0.0968f, 0.1571f);
         [Tooltip("꽥! 효과선")]
         public Sprite honkBurst;
         [Tooltip("메인 화면에서 달리는 농부")]
@@ -162,6 +179,26 @@ namespace Honk
         [Tooltip("나가기 버튼")]
         public Sprite exitIcon;
 
+        [Tooltip("켜면 농부와 거위 그림을 배경 위 정해진 자리에 따로 띄워 좌우로 살짝 움직인다 (배경에는 둘이 없어야 함). 끄면 배경 그림만 쓴다")]
+        public bool menuCharactersSeparate = true;
+        [Tooltip("배경 그림 안에서 농부가 놓이는 자리 (0~1, 왼쪽 아래 기준 x, y, 너비, 높이)")]
+        public Rect menuFarmerArea = new Rect(0.0657f, 0.3052f, 0.4f, 0.2911f);
+        [Tooltip("배경 그림 안에서 거위가 놓이는 자리 (0~1)")]
+        public Rect menuGooseArea = new Rect(0.5685f, 0.3172f, 0.313f, 0.2115f);
+        [Tooltip("켜면 시작 버튼 그림(playButton)에 나무 틀까지 그려져 있는 것으로 보고, 뒤에 나무 패널을 깔지 않는다")]
+        public bool playButtonIncludesFrame = true;
+
+        [Header("로딩 화면 (앱을 켜면 처음에 한 번. 배경을 비우면 로딩 화면 없음)")]
+        public Sprite loadingBackground;
+        [Tooltip("로딩 막대의 틀")]
+        public Sprite loadingTrack;
+        [Tooltip("로딩 막대를 채우는 그림 (왼쪽부터 차오름)")]
+        public Sprite loadingFill;
+        [Tooltip("막대 위를 달리는 작은 농부 (오른쪽을 보는 그림)")]
+        public Sprite loadingFarmer;
+        [Tooltip("막대 위를 도망가는 작은 거위 (오른쪽을 보는 그림)")]
+        public Sprite loadingGoose;
+
         [Header("시작 만화 (시작 버튼을 누르면 클릭할 때마다 한 컷씩. 비우면 만화 없이 바로 시작)")]
         public Sprite comicPanel1;
         public Sprite comicPanel2;
@@ -170,6 +207,8 @@ namespace Honk
         [Header("결과 화면")]
         [Tooltip("거위를 놓쳤을 때 결과 화면에 가득 띄우는 그림 (세로 9:16). 비우면 기본 아이콘")]
         public Sprite escapedPicture;
+        [Tooltip("거위를 잡았을 때 결과창에 화면 가득 뜨는 그림 (세로 9:16)")]
+        public Sprite caughtPicture;
 
         [Header("소리")]
         [Tooltip("배경음악 (반복 재생)")]
@@ -180,6 +219,21 @@ namespace Honk
         [Header("UI 기타")]
         [Tooltip("시작 화면 로고 이미지. 비우면 HONK! 글자")]
         public Sprite logo;
+        [Tooltip("결과창에서 달린 거리 숫자 뒤에 붙는 거위 발바닥 표시 (m 대신). 비우면 m 글자")]
+        public Sprite footprintIcon;
+
+        [Header("옷장 (스킨)")]
+        [Tooltip("농부 스킨 텍스처 목록. 0번이 기본. Art/Models/Farmer 폴더의 Farmer.png, Farmer_*.png 가 자동으로 들어간다")]
+        public Texture2D[] farmerSkins;
+        [Tooltip("거위 스킨 텍스처 목록. 0번이 기본. Art/Models/Goose 폴더의 Goose.png, Goose_*.png 가 자동으로 들어간다")]
+        public Texture2D[] gooseSkins;
+        [Tooltip("메인 화면의 옷장 버튼 (버튼 모양까지 그려진 그림)")]
+        public Sprite wardrobeButton;
+        [Tooltip("옷장에서 스킨을 넘기는 화살표 버튼 (오른쪽을 가리키는 그림)")]
+        public Sprite arrowButton;
+
+        [Tooltip("잡을 수 있을 때 거위 위에 뜨는 화살표 (아래를 가리키는 그림). 비우면 글자 화살표")]
+        public Sprite catchArrow;
         [Tooltip("설정창 나무 패널 (9-slice 테두리 설정된 스프라이트). 비우면 어두운 둥근 상자")]
         public Sprite panelFrame;
         [Tooltip("켜면 버튼 그림(설정, 이어하기, 처음부터, 처음 화면, 소리)이 버튼 모양까지 들어 있는 것으로 보고 뒤쪽 색 원을 숨깁니다")]

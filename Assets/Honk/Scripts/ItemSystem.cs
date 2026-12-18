@@ -132,7 +132,7 @@ namespace Honk
 
         public void UseSelected()
         {
-            if (!game.IsPlaying) return;
+            if (!game.IsRunning) return; // 시작 연출 중에는 못 던진다
 
             int i = Selected;
             var type = (ItemType)i;

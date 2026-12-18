@@ -26,8 +26,27 @@ namespace Honk
         public GameState State { get; private set; } = GameState.Ready;
         public float Distance { get; private set; }
         public float Elapsed { get; private set; }
+        /// <summary>이번 판에 농부가 달린 거리(m). 결과창에 보여 준다</summary>
+        public float RunDistance { get; private set; }
         public int Stars { get; private set; }
         public bool IsPlaying => State == GameState.Playing;
+        /// <summary>시작 연출 중: 농부는 가만히 있고 거위가 빠르게 도망가는 동안</summary>
+        public bool IsOpening => State == GameState.Playing && openingRemaining > 0f;
+        /// <summary>거위를 따라잡아 나란히 달리는 중: 같은 레인으로 가면 잡는다</summary>
+        public bool CatchReady => IsRunning && Distance <= 0.5f;
+        /// <summary>실제 추격 중 (시작 연출이 끝난 뒤). 농부 조작과 아이템은 이때만 된다.</summary>
+        public bool IsRunning => State == GameState.Playing && openingRemaining <= 0f && endingRemaining <= 0f;
+        /// <summary>
+        /// 끝 연출 중 (끝나면 결과창). 놓쳤을 때: 농부는 넘어지고 거위가 달려 나간다.
+        /// 잡았을 때(EndingCaught): 농부가 거위를 붙잡고 기뻐한다.
+        /// </summary>
+        public bool IsEnding => State == GameState.Playing && endingRemaining > 0f;
+        /// <summary>놓쳤을 때 연출 진행도 (0 = 시작, 1 = 거위가 멈춘 구도)</summary>
+        public float EndingProgress { get; private set; }
+        /// <summary>끝 연출이 '잡았다' 쪽인지 (false면 '놓쳤다')</summary>
+        public bool EndingCaught { get; private set; }
+        /// <summary>농부가 거위를 붙잡고 기뻐하는 중 (연출 중과 그 뒤 결과 화면)</summary>
+        public bool Celebrating => EndingCaught && (IsEnding || State == GameState.Caught);
         /// <summary>설정창이 열려 있거나 3, 2, 1을 세는 중</summary>
         public bool IsPaused => State == GameState.Paused || State == GameState.Resuming;
         /// <summary>돌아오기 카운트다운에서 남은 시간(초)</summary>
@@ -54,6 +73,9 @@ namespace Honk
 
         float calmTimer;
         float boostRemaining;
+        float openingRemaining;
+        float endingRemaining;
+        float endingGap;
         float resumeAt;
 
         void Awake()
@@ -83,6 +105,15 @@ namespace Honk
                 if (farmer) farmer.BindAnimator(art);
                 if (goose) goose.BindAnimator(art);
             }
+            ApplySkins();
+        }
+
+        /// <summary>옷장에서 고른 스킨(텍스처)을 농부와 거위 모델에 입힌다.</summary>
+        public void ApplySkins()
+        {
+            if (!art) return;
+            if (farmer && art.farmer.HasModel) HonkSkins.Apply(HonkArt.FindCustom(farmer.transform), HonkSkins.Current(art, false));
+            if (goose && art.goose.HasModel) HonkSkins.Apply(HonkArt.FindCustom(goose.transform), HonkSkins.Current(art, true));
         }
 
         void OnEnable()
@@ -170,6 +201,7 @@ namespace Honk
         {
             calmTimer = 0f;
             EndBoost();
+            if (farmer && config.hitIgnoreObstacleTime > 0f) farmer.IgnoreObstacles(config.hitIgnoreObstacleTime);
         }
 
         void EndBoost()
@@ -187,8 +219,13 @@ namespace Honk
             items.ResetItems();
             Distance = config.startDistance;
             Elapsed = 0f;
+            RunDistance = 0f;
             Stars = 0;
             calmTimer = 0f;
+            openingRemaining = 0f;
+            endingRemaining = 0f;
+            EndingProgress = 0f;
+            EndingCaught = false;
             EndBoost();
             PlaceGoose();
             SetState(GameState.Ready);
@@ -197,6 +234,13 @@ namespace Honk
         public void StartRun()
         {
             if (State != GameState.Ready) return;
+            if (config.startDashTime > 0f)
+            {
+                // 시작 연출: 거위가 농부 바로 앞에서 출발해 시작 거리까지 빠르게 도망간다
+                openingRemaining = config.startDashTime;
+                Distance = Mathf.Min(config.startDashFrom, config.startDistance);
+                PlaceGoose();
+            }
             SetState(GameState.Playing);
             Cue(new HudCue(CueType.RunStart));
         }
@@ -208,19 +252,61 @@ namespace Honk
             if (IsPlaying)
             {
                 float dt = Time.deltaTime;
+                if (endingRemaining > 0f)
+                {
+                    // 놓쳤을 때 연출: 붙어 있던 거위가 점점 달려 나가 멈춘다
+                    endingRemaining -= dt;
+                    float total = Mathf.Max(0.01f, EndingCaught ? config.catchSceneTime : config.escapeSceneTime);
+                    float hold = Mathf.Max(0f, EndingCaught ? config.catchSceneHold : config.escapeSceneHold);
+                    float k = Mathf.Clamp01(1f - (endingRemaining - hold) / total);
+                    EndingProgress = k;
+                    endingGap = EndingCaught
+                        ? config.catchSceneGap
+                        : Mathf.Lerp(config.escapeSceneFrom, config.escapeSceneTo, k * k * (3f - 2f * k));
+                    PlaceGoose();
+                    if (endingRemaining <= 0f)
+                    {
+                        endingRemaining = 0f;
+                        Finish(EndingCaught ? GameState.Caught : GameState.Escaped);
+                    }
+                    return;
+                }
+                if (openingRemaining > 0f)
+                {
+                    // 시간, 가속 판정은 연출이 끝난 뒤부터
+                    openingRemaining -= dt;
+                    float k = 1f - Mathf.Clamp01(openingRemaining / config.startDashTime);
+                    float from = Mathf.Min(config.startDashFrom, config.startDistance);
+                    // 처음에 확 튀어나가고 끝에서 자리를 잡는다
+                    Distance = Mathf.Lerp(from, config.startDistance, 1f - (1f - k) * (1f - k));
+                    if (openingRemaining <= 0f)
+                    {
+                        openingRemaining = 0f;
+                        Distance = config.startDistance;
+                    }
+                    PlaceGoose();
+                    return;
+                }
                 Elapsed += dt;
+                RunDistance += farmer.CurrentSpeed * dt;
                 Distance += (goose.CurrentSpeed - farmer.CurrentSpeed) * dt;
                 UpdateBoost(dt);
 
                 if (Distance <= 0f)
                 {
+                    // 따라잡았다: 거위와 같은 레인에 있어야 잡는다. 다른 레인이면 나란히 달리며 기회를 기다린다
                     Distance = 0f;
-                    Finish(GameState.Caught);
+                    if (farmer.Lane == goose.Lane)
+                    {
+                        if (config.catchSceneTime > 0f) BeginEnding(true);
+                        else Finish(GameState.Caught);
+                    }
                 }
                 else if (Distance >= config.escapeDistance)
                 {
                     Distance = config.escapeDistance;
-                    Finish(GameState.Escaped);
+                    if (config.escapeSceneTime > 0f) BeginEnding(false);
+                    else Finish(GameState.Escaped);
                 }
             }
             PlaceGoose();
@@ -261,6 +347,20 @@ namespace Honk
 #endif
         }
 
+        /// <summary>놓쳤을 때 연출 시작: 거위를 농부 바로 앞으로 데려오고, 농부는 그 자리에서 넘어진다.</summary>
+        void BeginEnding(bool caught)
+        {
+            EndBoost();
+            EndingCaught = caught;
+            endingRemaining = caught
+                ? config.catchSceneTime + Mathf.Max(0f, config.catchSceneHold)
+                : config.escapeSceneTime + Mathf.Max(0f, config.escapeSceneHold);
+            endingGap = caught ? config.catchSceneGap : config.escapeSceneFrom;
+            EndingProgress = 0f;
+            goose.BeginEscape(farmer.Lane);
+            if (caught) farmer.PlayCaught();
+        }
+
         void Finish(GameState result)
         {
             EndBoost();
@@ -269,14 +369,16 @@ namespace Honk
                 Stars = 1;
                 if (Elapsed <= config.parTime) Stars++;
                 if (farmer.HitCount == 0) Stars++;
-                farmer.PlayCaught();
+                if (!EndingCaught) farmer.PlayCaught(); // 연출이 있었으면 그때 이미 재생함
             }
             SetState(result);
         }
 
         void PlaceGoose()
         {
-            goose.SetZ(farmer.transform.position.z + Distance + config.gooseVisualOffset);
+            // 놓친 뒤(연출 중과 결과 화면)에는 연출용 거리로 놓는다
+            bool scene = endingRemaining > 0f || ((State == GameState.Escaped || State == GameState.Caught) && EndingProgress > 0f);
+            goose.SetZ(farmer.transform.position.z + (scene ? endingGap : Distance) + config.gooseVisualOffset);
         }
 
         void SetState(GameState next)

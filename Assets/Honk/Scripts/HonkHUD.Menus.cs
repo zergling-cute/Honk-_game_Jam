@@ -18,13 +18,15 @@ namespace Honk
         const string VibrateKey = "honk_vibrate_on";
 
         // 시작 연출 타이밍(초)
-        const float IntroWalkStart = 0.45f;
-        const float IntroWalkEnd = 1.65f;
-        const float IntroQuackAt = 1.8f;
-        const float IntroMenuIn = 2.35f;
-        const float IntroEnd = 2.95f;
-        const float PanelBorderScale = 0.55f; // 1보다 작을수록 나무 테두리가 두꺼워진다
-        const float LogoY = -480f;
+        const float IntroPopAt = 0.85f;   // 거위가 간판 뒤에서 갑자기 튀어나옴
+        const float IntroPopTime = 0.26f;
+        const float IntroQuackAt = 1.15f;
+        const float IntroMenuIn = 1.7f;
+        const float IntroEnd = 2.3f;
+        const float PanelBorderScale = 0.7f; // 1보다 작을수록 나무 테두리가 두꺼워진다
+        const float LogoY = -430f;
+        const float LogoWidth = 800f;
+        const float PlayWidth = 450f; // 아래 두 버튼(설정, 나가기)이 놓인 너비와 같게
         const float PerchX = -250f;
 
         static bool introPlayed; // 앱을 켠 뒤 한 번만
@@ -47,6 +49,9 @@ namespace Honk
         RectTransform menuGooseRun;
         RectTransform playButtonRect;
         CanvasGroup menuButtons;
+        bool gooseOnLogo;        // 거위가 로고 그림 안 정해진 자리에 붙어 있다
+        bool menuCharsOnBackground; // 농부와 거위가 배경 그림 위 정해진 자리에 붙어 있다
+        bool startAfterLoading;  // 만화 뒤 로딩이 끝나면 게임 시작
         float perchY;
         float menuClock; // 메인 화면이 뜬 뒤 흐른 시간(초). 한 프레임에 최대 0.1초만 더한다
         bool introRunning;
@@ -89,6 +94,7 @@ namespace Honk
 
         void OnDestroy()
         {
+            ReleaseWardrobe();
             if (game && game.input)
             {
                 game.input.OnBack -= HandleMenuBack;
@@ -128,18 +134,34 @@ namespace Honk
             menuContent = NewRect("Content", panel);
             Stretch(menuContent);
 
-            // 달리는 농부와 도망치는 거위 (연출 뒤에 양옆에서 들어옴)
-            menuFarmer = PictureRect(menuContent, "Farmer", art ? art.menuFarmer : null, IconId.Farmer, 540f);
-            Place(menuFarmer, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-250f, -1060f), menuFarmer.sizeDelta);
-            menuGooseRun = PictureRect(menuContent, "GooseRun", art ? art.menuGoose : null, IconId.Goose, 400f);
-            Place(menuGooseRun, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(250f, -1100f), menuGooseRun.sizeDelta);
+            // 달리는 농부와 도망치는 거위
+            menuCharsOnBackground = art && art.menuBackground && art.menuCharactersSeparate && art.menuFarmer && art.menuGoose;
+            if (menuCharsOnBackground)
+            {
+                // 배경 그림 위 정해진 자리에 붙인다 (배경이 늘어나도 같이 늘어남). 좌우로 살짝 움직인다
+                menuFarmer = AreaPicture(bg, "Farmer", art.menuFarmer, art.menuFarmerArea, new Vector2(0.5f, 0f));
+                menuGooseRun = AreaPicture(bg, "GooseRun", art.menuGoose, art.menuGooseArea, new Vector2(0.5f, 0f));
+            }
+            else
+            {
+                menuFarmer = PictureRect(menuContent, "Farmer", art ? art.menuFarmer : null, IconId.Farmer, 540f);
+                Place(menuFarmer, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-250f, -1060f), menuFarmer.sizeDelta);
+                menuGooseRun = PictureRect(menuContent, "GooseRun", art ? art.menuGoose : null, IconId.Goose, 400f);
+                Place(menuGooseRun, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(250f, -1100f), menuGooseRun.sizeDelta);
+                if (art && art.menuBackground)
+                {
+                    // 배경 그림만 쓴다
+                    menuFarmer.gameObject.SetActive(false);
+                    menuGooseRun.gameObject.SetActive(false);
+                }
+            }
 
             // 로고
             menuLogo = NewRect("Logo", menuContent);
             if (art && art.logo)
             {
-                float h = 920f * art.logo.rect.height / art.logo.rect.width;
-                Place(menuLogo, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, LogoY), new Vector2(920f, h));
+                float h = LogoWidth * art.logo.rect.height / art.logo.rect.width;
+                Place(menuLogo, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, LogoY), new Vector2(LogoWidth, h));
                 var logoImage = AddImage(menuLogo, Color.white, art.logo, false);
                 logoImage.preserveAspect = true;
                 logoImage.raycastTarget = false;
@@ -152,16 +174,25 @@ namespace Honk
             }
             perchY = LogoY + menuLogo.sizeDelta.y * 0.5f - 40f; // 로고 윗변에 발이 살짝 걸치게
 
-            // 시작 연출 거위 (아래 가운데 기준이라 착지할 때 찌그러짐이 자연스럽다)
-            menuGooseIntro = PictureRect(menuContent, "IntroGoose", art ? art.introGoose : null, IconId.Goose, 250f);
-            Place(menuGooseIntro, new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(PerchX, perchY), menuGooseIntro.sizeDelta);
-
-            // 꽥! 효과선 (거위 부리 앞)
-            honkBurst = NewRect("HonkBurst", menuGooseIntro);
+            // 시작 연출 거위: 로고 간판 왼쪽 위에 걸터앉은 자리. 아래 가운데 기준으로 쑥 튀어나온다
             var burstSprite = art ? art.honkBurst : null;
-            float burstH = 120f;
-            float burstW = burstSprite ? burstH * burstSprite.rect.width / burstSprite.rect.height : burstH;
-            Place(honkBurst, new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(-6f, -55f), new Vector2(burstW, burstH));
+            gooseOnLogo = art && art.logo && art.introGoose;
+            if (gooseOnLogo)
+            {
+                menuGooseIntro = AreaPicture(menuLogo, "IntroGoose", art.introGoose, art.logoGooseArea, new Vector2(0.5f, 0f));
+                // 꽥! 효과선 (부리 위쪽). 왼쪽 아래 기준으로 퍼진다
+                honkBurst = NewRect("HonkBurst", menuLogo);
+                SetArea(honkBurst, art.logoBurstArea, new Vector2(0f, 0f));
+            }
+            else
+            {
+                menuGooseIntro = PictureRect(menuContent, "IntroGoose", art ? art.introGoose : null, IconId.Goose, 250f);
+                Place(menuGooseIntro, new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(PerchX, perchY), menuGooseIntro.sizeDelta);
+                honkBurst = NewRect("HonkBurst", menuGooseIntro);
+                float burstH = 120f;
+                float burstW = burstSprite ? burstH * burstSprite.rect.width / burstSprite.rect.height : burstH;
+                Place(honkBurst, new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(-6f, -55f), new Vector2(burstW, burstH));
+            }
             if (burstSprite)
             {
                 honkBurstImage = AddImage(honkBurst, Color.white, burstSprite, false);
@@ -181,9 +212,16 @@ namespace Honk
             menuButtons = buttons.gameObject.AddComponent<CanvasGroup>();
 
             playButtonRect = NewRect("PlayButton", buttons);
-            Place(playButtonRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 415f), new Vector2(640f, 250f));
+            Place(playButtonRect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 385f), new Vector2(PlayWidth, PlayWidth * 0.39f));
             Image playTarget;
-            if (art && art.panelFrame)
+            bool playHasFrame = art && art.playButton && art.playButtonIncludesFrame;
+            if (playHasFrame)
+            {
+                // 버튼 그림 하나로 끝 (나무 틀 포함)
+                playButtonRect.sizeDelta = new Vector2(PlayWidth, PlayWidth * art.playButton.rect.height / art.playButton.rect.width);
+                playTarget = AddImage(playButtonRect, Color.white, art.playButton, false);
+            }
+            else if (art && art.panelFrame)
             {
                 var frameImg = AddImage(playButtonRect, Color.white, art.panelFrame, art.panelFrame.border != Vector4.zero);
                 frameImg.pixelsPerUnitMultiplier = PanelBorderScale;
@@ -194,17 +232,21 @@ namespace Honk
                 playTarget = AddImage(playButtonRect, new Color32(150, 90, 45, 255), roundSprite, true);
             }
             var pill = NewRect("Pill", playButtonRect);
-            if (art && art.playButton)
+            if (playHasFrame)
             {
-                Place(pill, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 560f * art.playButton.rect.height / art.playButton.rect.width));
+                pill.gameObject.SetActive(false);
+            }
+            else if (art && art.playButton)
+            {
+                Place(pill, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PlayWidth * 0.875f, PlayWidth * 0.875f * art.playButton.rect.height / art.playButton.rect.width));
                 AddImage(pill, Color.white, art.playButton, false).raycastTarget = false;
             }
             else
             {
-                Place(pill, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 190f));
+                Place(pill, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PlayWidth * 0.84f, PlayWidth * 0.3f));
                 AddImage(pill, Yellow, roundSprite, true).raycastTarget = false;
                 var tri = NewRect("Icon", pill);
-                Place(tri, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140f, 140f));
+                Place(tri, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100f, 100f));
                 AddIcon(tri, IconId.Resume);
             }
             var play = playButtonRect.gameObject.AddComponent<Button>();
@@ -212,13 +254,46 @@ namespace Honk
             play.onClick.AddListener(OnPlayPressed);
             playButtonRect.gameObject.AddComponent<HonkPressScale>();
 
-            RoundButton(buttons, new Vector2(0.5f, 0f), new Vector2(-130f, 160f), 190f, IconId.Settings, Dark, OpenMenuSettings);
-            RoundButton(buttons, new Vector2(0.5f, 0f), new Vector2(130f, 160f), 190f, IconId.Exit, Dark, () => { if (game) game.QuitGame(); });
+            // 아래 한 줄: 설정, 옷장, 나가기 (셋을 합친 너비 = 시작 버튼 너비)
+            RoundButton(buttons, new Vector2(0.5f, 0f), new Vector2(-150f, 170f), 150f, IconId.Settings, Dark, OpenMenuSettings);
+            RoundButton(buttons, new Vector2(0.5f, 0f), new Vector2(150f, 170f), 150f, IconId.Exit, Dark, () => { if (game) game.QuitGame(); });
+            if (art && art.wardrobeButton)
+            {
+                var wardrobe = NewRect("Button_Wardrobe", buttons);
+                Place(wardrobe, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 170f), new Vector2(150f, 150f));
+                var wardrobeImage = AddImage(wardrobe, Color.white, art.wardrobeButton, false);
+                var wardrobeButton = wardrobe.gameObject.AddComponent<Button>();
+                wardrobeButton.targetGraphic = wardrobeImage;
+                wardrobeButton.onClick.AddListener(OpenWardrobe);
+                wardrobe.gameObject.AddComponent<HonkPressScale>();
+            }
+            else
+            {
+                RoundButton(buttons, new Vector2(0.5f, 0f), new Vector2(0f, 170f), 150f, IconId.Farmer, Orange, OpenWardrobe);
+            }
 
             menuPanel.SetActive(false);
         }
 
         /// <summary>그림 한 장을 비율에 맞게 담는 칸. 그림이 없으면 코드로 그린 아이콘.</summary>
+        /// <summary>부모 그림 안의 정해진 자리(0~1)에 맞춰 놓는다. 부모가 늘어나면 같이 늘어난다.</summary>
+        static void SetArea(RectTransform r, Rect area, Vector2 pivot)
+        {
+            r.anchorMin = new Vector2(area.xMin, area.yMin);
+            r.anchorMax = new Vector2(area.xMax, area.yMax);
+            r.pivot = pivot;
+            r.offsetMin = Vector2.zero;
+            r.offsetMax = Vector2.zero;
+        }
+
+        RectTransform AreaPicture(RectTransform parent, string name, Sprite sprite, Rect area, Vector2 pivot)
+        {
+            var r = NewRect(name, parent);
+            SetArea(r, area, pivot);
+            AddImage(r, Color.white, sprite, false).raycastTarget = false;
+            return r;
+        }
+
         RectTransform PictureRect(RectTransform parent, string name, Sprite sprite, IconId fallback, float height)
         {
             var r = NewRect(name, parent);
@@ -246,6 +321,7 @@ namespace Honk
             {
                 menuSettingsOpen = false;
                 CloseComic();
+                CloseWardrobe();
                 return;
             }
             if (!introPlayed)
@@ -254,6 +330,7 @@ namespace Honk
                 introRunning = true;
                 menuClock = 0f;
                 honkPlayed = false;
+                StartLoading();
             }
             else
             {
@@ -267,7 +344,7 @@ namespace Honk
 
         void SkipIntro()
         {
-            if (!introRunning) return;
+            if (!introRunning || loadingActive) return; // 로딩 중에는 건너뛰지 않는다
             menuClock = Mathf.Max(menuClock, IntroEnd);
             honkPlayed = true;
         }
@@ -289,8 +366,11 @@ namespace Honk
                 pendingStart = false;
                 if (game && game.State == GameState.Ready) game.StartRun();
             }
+            UpdateWardrobe();
+            bool loading = UpdateLoading(); // 만화 뒤 로딩은 게임이 시작된 뒤에도 마저 사라져야 해서 먼저 돌린다
             if (!menuPanel || !menuPanel.activeSelf) return;
             UpdateComic();
+            if (loading) return; // 로딩이 끝난 뒤에 로고 연출이 시작된다
 
             menuClock += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             float t = menuClock;
@@ -320,29 +400,18 @@ namespace Honk
             menuLogo.localScale = Vector3.one * Mathf.Max(0.001f, logoPop) * (1f + 0.03f * Mathf.Sin(now * 2f));
             menuLogo.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(quack * Mathf.PI * 6f) * 3f * quack);
 
-            // 거위: 왼쪽 밖에서 통통 뛰어 들어와 로고 위에 착지
-            Vector2 pos = new Vector2(PerchX, perchY);
+            // 거위: 간판 뒤에서 갑자기 쑥 튀어나온다 (아래에서 위로 늘어나며 살짝 넘쳤다 돌아옴)
             float rot = 0f, sx = 1f, sy = 1f;
-            if (t < IntroWalkStart)
+            float pop = Mathf.Clamp01((t - IntroPopAt) / IntroPopTime);
+            if (pop < 1f)
             {
-                pos.x = -900f;
-            }
-            else if (t < IntroWalkEnd)
-            {
-                float u = (t - IntroWalkStart) / (IntroWalkEnd - IntroWalkStart);
-                pos.x = Mathf.Lerp(-900f, PerchX, EaseOutQuad(u));
-                pos.y += Mathf.Abs(Mathf.Sin(u * Mathf.PI * 4f)) * 90f * (1f - u * 0.4f);
-                rot = Mathf.Sin(u * Mathf.PI * 8f) * 9f;
+                float pe = pop <= 0f ? 0f : EaseOutBack(pop);
+                sy = pe;
+                sx = Mathf.LerpUnclamped(0.7f, 1f, pe);
+                rot = (1f - pop) * 10f;
             }
             else
             {
-                float land = (t - IntroWalkEnd) / 0.18f;
-                if (land < 1f)
-                {
-                    float k = Mathf.Sin(land * Mathf.PI);
-                    sy = 1f - 0.2f * k;
-                    sx = 1f + 0.12f * k;
-                }
                 // 꽥: 몸을 쭉 펴며 커짐
                 float q = Mathf.Max(quack, idleQuack);
                 sx *= 1f + 0.14f * q;
@@ -351,9 +420,9 @@ namespace Honk
                 // 평소: 살짝 숨쉬기
                 sy *= 1f + 0.025f * Mathf.Sin(now * 3f);
             }
-            menuGooseIntro.anchoredPosition = pos;
+            if (!gooseOnLogo) menuGooseIntro.anchoredPosition = new Vector2(PerchX, perchY);
             menuGooseIntro.localRotation = Quaternion.Euler(0f, 0f, rot);
-            menuGooseIntro.localScale = new Vector3(sx, sy, 1f);
+            menuGooseIntro.localScale = new Vector3(Mathf.Max(0.001f, sx), Mathf.Max(0.001f, sy), 1f);
 
             // 꽥 효과선
             float burst = Mathf.Max(quack, idleQuack);
@@ -368,9 +437,20 @@ namespace Honk
             // 메인 화면 요소 등장
             float k2 = Mathf.Clamp01((t - IntroMenuIn) / 0.55f);
             float e = EaseOutBack(k2);
-            menuFarmer.anchoredPosition = new Vector2(Mathf.LerpUnclamped(-900f, -250f, e), -1060f + Mathf.Sin(now * 10f) * 8f);
-            menuFarmer.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 10f) * 2.5f);
-            menuGooseRun.anchoredPosition = new Vector2(Mathf.LerpUnclamped(900f, 250f, e), -1100f + Mathf.Abs(Mathf.Sin(now * 12f)) * 16f);
+            if (menuCharsOnBackground)
+            {
+                // 배경 위 제자리에서 좌우로 살짝 왔다 갔다 (농부가 다가가면 거위가 달아나는 느낌으로 조금 어긋나게)
+                menuFarmer.anchoredPosition = new Vector2(Mathf.Sin(now * 1.7f) * 10f, Mathf.Abs(Mathf.Sin(now * 8f)) * 4f);
+                menuFarmer.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 1.7f) * -1.2f);
+                menuGooseRun.anchoredPosition = new Vector2(Mathf.Sin(now * 1.7f - 0.9f) * 12f, Mathf.Abs(Mathf.Sin(now * 10f)) * 5f);
+                menuGooseRun.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 1.7f - 0.9f) * -1.5f);
+            }
+            else
+            {
+                menuFarmer.anchoredPosition = new Vector2(Mathf.LerpUnclamped(-900f, -250f, e), -1060f + Mathf.Sin(now * 10f) * 8f);
+                menuFarmer.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 10f) * 2.5f);
+                menuGooseRun.anchoredPosition = new Vector2(Mathf.LerpUnclamped(900f, 250f, e), -1100f + Mathf.Abs(Mathf.Sin(now * 12f)) * 16f);
+            }
             menuButtons.alpha = k2;
             menuButtons.interactable = k2 >= 1f;
             menuButtons.blocksRaycasts = k2 >= 1f;
@@ -418,10 +498,19 @@ namespace Honk
 
             // 위쪽 가운데 톱니 (제목 대신)
             var head = NewRect("Header", box);
-            Place(head, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(200f, 200f));
-            AddIcon(head, IconId.Settings);
+            if (art && art.settingsHeader)
+            {
+                // 나무 제목 판 (톱니 포함): 패널 위쪽 테두리에 걸쳐 놓는다
+                Place(head, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -4f), new Vector2(430f, 430f * art.settingsHeader.rect.height / art.settingsHeader.rect.width));
+                AddImage(head, Color.white, art.settingsHeader, false).raycastTarget = false;
+            }
+            else
+            {
+                Place(head, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(200f, 200f));
+                AddIcon(head, IconId.Settings);
+            }
 
-            BuildCloseButton(box);
+            BuildCloseButton(box, CloseSettings);
 
             var rows = new[] { IconId.Sfx, IconId.Music, IconId.Vibrate };
             for (int k = 0; k < rows.Length; k++)
@@ -435,7 +524,10 @@ namespace Honk
                 row.offsetMax = new Vector2(-80f, 0f);
                 row.sizeDelta = new Vector2(row.sizeDelta.x, 160f);
                 row.anchoredPosition = new Vector2(0f, -230f - k * 180f);
-                AddImage(row, new Color(0.55f, 0.33f, 0.12f, 0.14f), roundSprite, true).raycastTarget = false;
+                if (art && art.settingsRow)
+                    AddImage(row, Color.white, art.settingsRow, art.settingsRow.border != Vector4.zero).raycastTarget = false;
+                else
+                    AddImage(row, new Color(0.55f, 0.33f, 0.12f, 0.14f), roundSprite, true).raycastTarget = false;
 
                 var icon = NewRect("Icon", row);
                 Place(icon, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(120f, 0f), new Vector2(150f, 150f));
@@ -461,15 +553,18 @@ namespace Honk
             settingsPanel.SetActive(false);
         }
 
-        void BuildCloseButton(RectTransform box)
+        void BuildCloseButton(RectTransform box, UnityAction onClose)
         {
             var close = NewRect("Close", box);
             Place(close, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-30f, -30f), new Vector2(130f, 130f));
-            var ring = AddImage(close, Yellow, circleSprite, false);
+            bool picture = art && art.closeButton;
+            if (picture) close.sizeDelta = new Vector2(144f, 144f);
+            var ring = picture ? AddImage(close, Color.white, art.closeButton, false) : AddImage(close, Yellow, circleSprite, false);
             var b = close.gameObject.AddComponent<Button>();
             b.targetGraphic = ring;
-            b.onClick.AddListener(CloseSettings);
+            b.onClick.AddListener(onClose);
             close.gameObject.AddComponent<HonkPressScale>();
+            if (picture) return; // 그림에 빨간 원과 X가 들어 있다
             var inner = NewRect("Red", close);
             Place(inner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104f, 104f));
             AddImage(inner, Red, circleSprite, false).raycastTarget = false;
@@ -514,6 +609,7 @@ namespace Honk
         {
             if (!game || game.State != GameState.Ready) return;
             if (comicStep > 0) CloseComic();          // 만화 보다가 ESC: 메인 화면으로
+            else if (wardrobeOpen) CloseWardrobe();
             else if (menuSettingsOpen) CloseSettings();
             else SkipIntro();
         }
@@ -524,7 +620,123 @@ namespace Honk
             if (!game || game.State != GameState.Ready || !menuPanel || !menuPanel.activeSelf) return;
             if (comicStep > 0) AdvanceComic();
             else if (introRunning) SkipIntro();
-            else if (!menuSettingsOpen && menuClock >= IntroEnd) OnPlayPressed();
+            else if (!menuSettingsOpen && !wardrobeOpen && menuClock >= IntroEnd) OnPlayPressed();
+        }
+
+        // ---------------------------------------------------------------- 로딩 화면
+
+        GameObject loadingPanel;
+        CanvasGroup loadingGroup;
+        Image loadingFillImage;
+        RectTransform loadingRunway;
+        RectTransform loadingFarmerRect;
+        RectTransform loadingGooseRect;
+        bool loadingActive;
+        float loadingClock;
+        const float LoadingFade = 0.35f;
+
+        /// <summary>앱을 켜면 처음 한 번 보이는 로딩 화면: 막대가 차오르고 그 위로 작은 거위가 도망가고 농부가 쫓아간다.</summary>
+        void BuildLoading(RectTransform parent)
+        {
+            if (!art || !art.loadingBackground) return;
+            var panel = NewRect("Loading", parent);
+            Stretch(panel);
+            AddImage(panel, Color.black, null, false); // 뒤쪽 터치 막기
+            loadingGroup = panel.gameObject.AddComponent<CanvasGroup>();
+            loadingPanel = panel.gameObject;
+
+            var bg = NewRect("Background", panel);
+            Stretch(bg);
+            AddImage(bg, Color.white, art.loadingBackground, false).raycastTarget = false;
+            var fit = bg.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = art.loadingBackground.rect.width / art.loadingBackground.rect.height;
+
+            // 막대 틀 (아래쪽 가운데)
+            const float trackWidth = 900f;
+            float trackHeight = art.loadingTrack ? trackWidth * art.loadingTrack.rect.height / art.loadingTrack.rect.width : 110f;
+            var track = NewRect("Track", panel);
+            Place(track, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 330f), new Vector2(trackWidth, trackHeight));
+            if (art.loadingTrack) AddImage(track, Color.white, art.loadingTrack, false).raycastTarget = false;
+            else AddImage(track, Dark, roundSprite, true).raycastTarget = false;
+
+            // 채워지는 막대: 틀 안쪽 홈에 맞춘다
+            var fill = NewRect("Fill", track);
+            fill.anchorMin = new Vector2(0.055f, 0.27f);
+            fill.anchorMax = new Vector2(0.945f, 0.73f);
+            fill.offsetMin = Vector2.zero;
+            fill.offsetMax = Vector2.zero;
+            loadingFillImage = AddImage(fill, art.loadingFill ? Color.white : Yellow, art.loadingFill ? art.loadingFill : roundSprite, false);
+            loadingFillImage.type = Image.Type.Filled;
+            loadingFillImage.fillMethod = Image.FillMethod.Horizontal;
+            loadingFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            loadingFillImage.fillAmount = 0f;
+            loadingFillImage.raycastTarget = false;
+
+            // 막대 위를 달리는 농부와 거위
+            loadingRunway = NewRect("Runway", track);
+            loadingRunway.anchorMin = new Vector2(0.055f, 1f);
+            loadingRunway.anchorMax = new Vector2(0.945f, 1f);
+            loadingRunway.offsetMin = Vector2.zero;
+            loadingRunway.offsetMax = Vector2.zero;
+            loadingFarmerRect = PictureRect(loadingRunway, "Farmer", art.loadingFarmer, IconId.Farmer, 150f);
+            loadingGooseRect = PictureRect(loadingRunway, "Goose", art.loadingGoose, IconId.Goose, 115f);
+            loadingFarmerRect.pivot = loadingGooseRect.pivot = new Vector2(0.5f, 0f);
+
+            loadingPanel.SetActive(false);
+        }
+
+        void StartLoading()
+        {
+            if (!loadingPanel) return;
+            loadingActive = true;
+            loadingClock = 0f;
+            loadingGroup.alpha = 1f;
+            loadingPanel.SetActive(true);
+            ApplyLoading(0f);
+        }
+
+        /// <summary>로딩 화면이 떠 있는 동안 true (그동안 로고 연출은 기다린다).</summary>
+        bool UpdateLoading()
+        {
+            if (!loadingActive) return false;
+            float duration = config ? Mathf.Max(0.2f, config.loadingTime) : 2.5f;
+            loadingClock += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            ApplyLoading(Mathf.Clamp01(loadingClock / duration));
+            float over = loadingClock - duration;
+            if (over < 0f) return true;
+            // 다 차면 서서히 사라지고 로고 연출 시작
+            if (startAfterLoading)
+            {
+                // 만화 뒤 로딩: 다 차면 바로 게임 시작, 로딩 화면은 게임 위에서 사라진다
+                startAfterLoading = false;
+                pendingStart = true;
+            }
+            loadingGroup.alpha = 1f - Mathf.Clamp01(over / LoadingFade);
+            if (over < LoadingFade) return true;
+            loadingActive = false;
+            loadingPanel.SetActive(false);
+            return false;
+        }
+
+        void ApplyLoading(float progress)
+        {
+            // 처음엔 빠르게, 끝에서 살짝 느리게
+            float p = 1f - (1f - progress) * (1f - progress);
+            loadingFillImage.fillAmount = p;
+            float now = Time.unscaledTime;
+            // 거위는 막대가 찬 곳 바로 앞, 농부는 그 뒤를 쫓는다 (끝에 가까울수록 바짝)
+            float gooseX = Mathf.Lerp(0.16f, 1f, p);
+            float farmerX = gooseX - Mathf.Lerp(0.26f, 0.2f, p);
+            SetRunner(loadingGooseRect, gooseX, Mathf.Abs(Mathf.Sin(now * 14f)) * 14f, Mathf.Sin(now * 14f) * 4f);
+            SetRunner(loadingFarmerRect, farmerX, Mathf.Abs(Mathf.Sin(now * 11f)) * 10f, Mathf.Sin(now * 11f) * 3f);
+        }
+
+        static void SetRunner(RectTransform runner, float x, float hop, float tilt)
+        {
+            runner.anchorMin = runner.anchorMax = new Vector2(x, 0f);
+            runner.anchoredPosition = new Vector2(0f, -18f + hop);
+            runner.localRotation = Quaternion.Euler(0f, 0f, tilt);
         }
 
         // ---------------------------------------------------------------- 시작 만화
@@ -596,7 +808,7 @@ namespace Honk
         /// <summary>시작 버튼: 만화가 있으면 만화부터, 없으면 바로 게임 시작.</summary>
         void OnPlayPressed()
         {
-            if (!game || game.State != GameState.Ready || introRunning || menuSettingsOpen || comicStep > 0 || pendingStart) return;
+            if (!game || game.State != GameState.Ready || introRunning || menuSettingsOpen || comicStep > 0 || pendingStart || loadingActive || wardrobeOpen) return;
             bool showComic = comicCount > 0 && !(config && config.comicOncePerLaunch && comicSeen);
             if (!showComic)
             {
@@ -630,7 +842,14 @@ namespace Honk
         void EndComic(bool startGame)
         {
             CloseComic();
-            if (startGame) pendingStart = true; // 같은 입력으로 농부가 바로 점프하지 않게 다음 프레임에 시작
+            if (!startGame) return;
+            if (loadingPanel)
+            {
+                // 만화를 다 보면 로딩 화면이 한 번 더 나온 뒤 게임 시작
+                startAfterLoading = true;
+                StartLoading();
+            }
+            else pendingStart = true; // 같은 입력으로 농부가 바로 점프하지 않게 다음 프레임에 시작
         }
 
         void CloseComic()

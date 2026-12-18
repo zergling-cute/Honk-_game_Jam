@@ -15,6 +15,7 @@ namespace Honk
         FarmerFeathers, FarmerMud, FarmerDizzy, GooseMock, GooseNetted,
         GooseFeatherDrop,
         GooseBoost, Sfx, Music, Vibrate, Exit,
+        Heart,
     }
 
     /// <summary>
@@ -132,6 +133,9 @@ namespace Honk
                     c.Fill(Box(0.5f, 0.24f, 0.08f, 0.14f, 0.02f), Brown);
                     break;
                 case IconId.GooseBoost: GooseMock(c); break;
+                case IconId.Heart:
+                    c.Outlined(Union(Circle(0.34f, 0.62f, 0.2f), Circle(0.66f, 0.62f, 0.2f), Poly(0.165f, 0.52f, 0.5f, 0.12f, 0.835f, 0.52f)), Hex(0xff5c8a));
+                    break;
                 case IconId.Sfx: Speaker(c, false); break;
                 case IconId.Music:
                     c.Outlined(Union(Ellipse(0.30f, 0.24f, 0.13f, 0.10f), Ellipse(0.70f, 0.32f, 0.13f, 0.10f),

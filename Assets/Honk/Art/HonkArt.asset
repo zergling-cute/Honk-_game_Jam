@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: HonkArt
   m_EditorClassIdentifier: Assembly-CSharp::Honk.HonkArtSet
   farmer:
-    prefab: {fileID: 0}
-    positionOffset: {x: 0, y: 0, z: 0}
+    prefab: {fileID: 9051536905754636060, guid: 2e7fb640f88eb6e41876a079b960564a, type: 3}
+    positionOffset: {x: 0, y: 0.04, z: 0}
     rotationOffset: {x: 0, y: 0, z: 0}
-    scale: 1
+    scale: 3.167853
     overrideCollider: 0
     colliderSize: {x: 1.7, y: 1, z: 1}
   goose:
@@ -61,6 +61,10 @@ MonoBehaviour:
     scale: 1
     overrideCollider: 0
     colliderSize: {x: 1.7, y: 1, z: 1}
+  groundTexture: {fileID: 21300000, guid: 02be8e1aa8f0c264891a2360081da63b, type: 3}
+  grassTextureA: {fileID: 21300000, guid: 547c591ed09e0544dbcd4807afdbcf87, type: 3}
+  grassTextureB: {fileID: 21300000, guid: fc29276da339db24da670519d4ecfe81, type: 3}
+  grassTilesAcross: 4
   netPickup:
     prefab: {fileID: 0}
     positionOffset: {x: 0, y: 0, z: 0}
@@ -116,14 +120,14 @@ MonoBehaviour:
   gooseIcon: {fileID: 21300000, guid: 3ca63aed0fc246c46bac6d1a01e6f9f6, type: 3}
   farmerIcon: {fileID: 21300000, guid: e08585bc65bf6e54b94c4e2b7dd59d42, type: 3}
   angryFarmerIcon: {fileID: 21300000, guid: b9ef1061cb9ffb74a9a7f25f254df502, type: 3}
-  netIcon: {fileID: 0}
+  netIcon: {fileID: 21300000, guid: bf3dbbedafa31614e9cdf0b4b8f47bb6, type: 3}
   megaphoneIcon: {fileID: 21300000, guid: 3722a918380fa954184d593d6707f5b1, type: 3}
   cornIcon: {fileID: 21300000, guid: 750aee83541da84468d2bfb7a971b73a, type: 3}
   featherIcon: {fileID: 21300000, guid: 4620228f4f248a843ac6125e72b5e3df, type: 3}
   starIcon: {fileID: 21300000, guid: 42885ed89f0b9df4c9e93bb9d73a9218, type: 3}
   checkIcon: {fileID: 0}
-  crossIcon: {fileID: 0}
-  hourglassIcon: {fileID: 0}
+  crossIcon: {fileID: 21300000, guid: 1959b0708eaacfe4a9a0ac3471e2cc81, type: 3}
+  hourglassIcon: {fileID: 21300000, guid: 358213099e43f0e4ab0260c2074675dd, type: 3}
   lightningIcon: {fileID: 0}
   restartIcon: {fileID: 21300000, guid: 84e4b3a85b994304e9389a16fac9d5f4, type: 3}
   tapIcon: {fileID: 0}
@@ -149,20 +153,65 @@ MonoBehaviour:
   vibrateIcon: {fileID: 21300000, guid: 5298a1c1d56770547949889260e9553c, type: 3}
   toggleOn: {fileID: 21300000, guid: 57e53d15b83dd254d8c645ceb730c44f, type: 3}
   toggleOff: {fileID: 21300000, guid: 3d908229675fd0c40af3ad9d18104c2c, type: 3}
+  settingsHeader: {fileID: 21300000, guid: 0c7858248eccae44b8763fe3565b4918, type: 3}
+  settingsRow: {fileID: 21300000, guid: 82e1b05d5da858b4f96c2bf87a53b628, type: 3}
+  closeButton: {fileID: 21300000, guid: c1bacb0f9dd724746a7ce4a98027a602, type: 3}
   menuBackground: {fileID: 21300000, guid: 87cbe272c97083b4dbbcaf806e16d58c, type: 3}
   introGoose: {fileID: 21300000, guid: 61951f23d8ba6e34abc7b51d9e06052e, type: 3}
+  logoGooseArea:
+    serializedVersion: 2
+    x: 0.0989
+    y: 0.6483
+    width: 0.247
+    height: 0.3649
+  logoBurstArea:
+    serializedVersion: 2
+    x: 0.3139
+    y: 0.8923
+    width: 0.0968
+    height: 0.1571
   honkBurst: {fileID: 21300000, guid: 645a9a04a43122c48ab3d07a5643be2e, type: 3}
   menuFarmer: {fileID: 21300000, guid: ed3dbebf42fb75f4b8d77fd31fb2fba8, type: 3}
   menuGoose: {fileID: 21300000, guid: 4c0b8984b4a1f9240a98695771e05a6e, type: 3}
   playButton: {fileID: 21300000, guid: 535a269f933c4fe4fbda4ace8de7b679, type: 3}
   exitIcon: {fileID: 21300000, guid: 09f73918aa5ec1b48b47d640ee67c4bc, type: 3}
+  menuCharactersSeparate: 1
+  menuFarmerArea:
+    serializedVersion: 2
+    x: 0.0657
+    y: 0.3052
+    width: 0.4
+    height: 0.2911
+  menuGooseArea:
+    serializedVersion: 2
+    x: 0.5685
+    y: 0.3172
+    width: 0.313
+    height: 0.2115
+  playButtonIncludesFrame: 1
+  loadingBackground: {fileID: 21300000, guid: a6c1eafa9129c6f4a9c2a45cfc5b2818, type: 3}
+  loadingTrack: {fileID: 21300000, guid: 368da21b22009154289c14db63af29a8, type: 3}
+  loadingFill: {fileID: 21300000, guid: 037a55762007c9445ab8ee9c5401b844, type: 3}
+  loadingFarmer: {fileID: 21300000, guid: 0f5d9cdd15effa74aa2f2e9b5651c0ea, type: 3}
+  loadingGoose: {fileID: 21300000, guid: 5b186ef3ed833e540a556c98e11664c9, type: 3}
   comicPanel1: {fileID: 21300000, guid: 3a60d7de7faa52647b10d078688dd4f5, type: 3}
   comicPanel2: {fileID: 21300000, guid: f71a399253aee7143bf167f1b2c25c5a, type: 3}
   comicPanel3: {fileID: 21300000, guid: bc66f4fac94e2cd49ba40d4eaad67f70, type: 3}
   escapedPicture: {fileID: 21300000, guid: 36cd504785bc1074fabeb6af49c0c916, type: 3}
+  caughtPicture: {fileID: 21300000, guid: 0c15ac135d58c3747abc4cfbf62efede, type: 3}
   music: {fileID: 0}
   honkSound: {fileID: 0}
   logo: {fileID: 21300000, guid: e7a81218420e783448c9a1db0d27b742, type: 3}
+  footprintIcon: {fileID: 21300000, guid: 20c18c41770501b4b96aaed2b22b7d4b, type: 3}
+  farmerSkins:
+  - {fileID: 2800000, guid: 20e910cb7067cc541b3d4246a069c10b, type: 3}
+  - {fileID: 2800000, guid: 8975bda08699491458450989a1674a9f, type: 3}
+  gooseSkins:
+  - {fileID: 2800000, guid: b332ec9884debb34cb735698c52f7df1, type: 3}
+  - {fileID: 2800000, guid: 8ef7fd07b45e7c3488e29e53e278dcf2, type: 3}
+  wardrobeButton: {fileID: 21300000, guid: 94d21b7a471327946bc6df92e2cf4fab, type: 3}
+  arrowButton: {fileID: 21300000, guid: 50b97d504d13e924291d744d317c7ab6, type: 3}
+  catchArrow: {fileID: 21300000, guid: f0d94d6af8d1aac4294f5450b14fb599, type: 3}
   panelFrame: {fileID: 21300000, guid: b9864decfbe0f004db65b83c36ac74c3, type: 3}
   buttonIconsIncludeBackground: 1
   curseText: '#$@#!!'

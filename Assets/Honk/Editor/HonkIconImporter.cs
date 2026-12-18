@@ -18,13 +18,16 @@ namespace Honk.EditorTools
         // 9-slice 테두리 (픽셀). 나무 패널의 리벳/테두리가 늘어나지 않도록
         static readonly Dictionary<string, Vector4> Borders = new Dictionary<string, Vector4>
         {
-            { "panelFrame", new Vector4(56, 52, 56, 52) },
+            { "panelFrame", new Vector4(130, 130, 130, 130) },
+            { "settingsRow", new Vector4(60, 0, 60, 0) },
         };
+        // 위 테두리 값을 바꾸면 이 표시도 바꾼다 (이미 들어와 있는 그림에 한 번 다시 적용됨)
+        const string BorderMark = "honkBorder:2";
 
         // 화면을 가득 채우는 큰 그림은 1024로 줄이지 않는다
         static readonly HashSet<string> BigPictures = new HashSet<string>
         {
-            "menuBackground", "escapedPicture", "comicPanel1", "comicPanel2", "comicPanel3", "logo",
+            "menuBackground", "loadingBackground", "escapedPicture", "caughtPicture", "comicPanel1", "comicPanel2", "comicPanel3", "logo",
         };
 
         static bool InIconFolder(string path) =>
@@ -49,7 +52,10 @@ namespace Honk.EditorTools
             settings.spriteMeshType = SpriteMeshType.FullRect;
             ti.SetTextureSettings(settings);
             if (Borders.TryGetValue(Path.GetFileNameWithoutExtension(assetPath), out var border))
+            {
                 ti.spriteBorder = border;
+                ti.userData = BorderMark;
+            }
         }
 
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
@@ -73,8 +79,23 @@ namespace Honk.EditorTools
         {
             EditorApplication.delayCall -= EnsureBigPictures;
             EditorApplication.delayCall += EnsureBigPictures;
+            EditorApplication.delayCall -= EnsureBorders;
+            EditorApplication.delayCall += EnsureBorders;
             EditorApplication.delayCall -= AutoAssign;
             EditorApplication.delayCall += AutoAssign;
+        }
+
+        /// <summary>그림이 바뀌어 9-slice 테두리 값이 달라졌으면, 이미 들어와 있는 그림에도 한 번 적용한다.</summary>
+        static void EnsureBorders()
+        {
+            foreach (var pair in Borders)
+            {
+                var ti = AssetImporter.GetAtPath(IconFolder + "/" + pair.Key + ".png") as TextureImporter;
+                if (!ti || ti.userData == BorderMark) continue;
+                ti.spriteBorder = pair.Value;
+                ti.userData = BorderMark;
+                ti.SaveAndReimport();
+            }
         }
 
         /// <summary>화면 가득 쓰는 그림이 1024로 줄어든 채 들어와 있으면 2048로 다시 가져온다.</summary>

@@ -35,6 +35,8 @@ namespace Honk
         }
 
         Transform spawnRoot;
+        readonly List<Material> grassMaterials = new List<Material>(); // 길 조각마다 번갈아 쓰는 잔디
+        int groundCount;
         float nextChunkZ;
         float nextRowZ;
 
@@ -42,6 +44,40 @@ namespace Honk
         public void ApplyArt(HonkArtSet art)
         {
             if (groundChunk) HonkArt.Apply(groundChunk.transform, art.ground);
+            if (groundChunk && art.groundTexture)
+            {
+                // 기본 길(흙길 판)에 길 그림을 입힌다. 길 한 조각에 그림 한 장
+                foreach (var r in groundChunk.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.name != "Path" || !r.sharedMaterial) continue;
+                    var mat = new Material(r.sharedMaterial) { name = "Path (textured)" };
+                    mat.mainTexture = art.groundTexture.texture;
+                    mat.color = Color.white;
+                    r.sharedMaterial = mat;
+                }
+            }
+
+            // 잔디 그림: 조각마다 번갈아 입힌다
+            grassMaterials.Clear();
+            if (groundChunk)
+            {
+                Renderer grass = null;
+                foreach (var r in groundChunk.GetComponentsInChildren<Renderer>(true))
+                    if (r.name == "Grass" && r.sharedMaterial) grass = r;
+                if (grass)
+                {
+                    foreach (var sprite in new[] { art.grassTextureA, art.grassTextureB })
+                    {
+                        if (!sprite) continue;
+                        sprite.texture.wrapMode = TextureWrapMode.Repeat; // 가로로 이어 붙이려면 반복이어야 한다
+                        var mat = new Material(grass.sharedMaterial) { name = "Grass (textured)" };
+                        mat.mainTexture = sprite.texture;
+                        mat.mainTextureScale = new Vector2(Mathf.Max(1f, art.grassTilesAcross), 1f);
+                        mat.color = Color.white;
+                        grassMaterials.Add(mat);
+                    }
+                }
+            }
             if (hayBale) HonkArt.Apply(hayBale.transform, art.hayBale);
             if (cart) HonkArt.Apply(cart.transform, art.cart);
             if (mudPuddle) HonkArt.Apply(mudPuddle.transform, art.mudPuddle);
@@ -84,7 +120,17 @@ namespace Honk
             while (nextChunkZ < limit)
             {
                 if (groundChunk)
-                    grounds.Add(Make(groundChunk, new Vector3(0f, 0f, nextChunkZ + config.chunkLength * 0.5f)));
+                {
+                    var chunk = Make(groundChunk, new Vector3(0f, 0f, nextChunkZ + config.chunkLength * 0.5f));
+                    grounds.Add(chunk);
+                    if (grassMaterials.Count > 0)
+                    {
+                        var mat = grassMaterials[groundCount % grassMaterials.Count];
+                        foreach (var r in chunk.GetComponentsInChildren<Renderer>(true))
+                            if (r.name == "Grass") r.sharedMaterial = mat;
+                    }
+                    groundCount++;
+                }
                 nextChunkZ += config.chunkLength;
             }
 

@@ -19,6 +19,8 @@ namespace Honk
         public int HitCount { get; private set; }
         public bool IsJumping => jumpT >= 0f;
         public bool IsStumbling => Time.time < stumbleUntil;
+        /// <summary>아이템을 맞힌 직후: 장애물을 무시하고 달리는 중</summary>
+        public bool IgnoresObstacles => Time.time < ignoreUntil;
 
         /// <summary>장애물에 부딪혀 넘어질 때마다 호출된다.</summary>
         public event Action OnHit;
@@ -30,6 +32,14 @@ namespace Honk
         float jumpT = -1f;
         float stumbleUntil;
         float slowUntil;
+        float ignoreUntil;
+
+        /// <summary>지금부터 seconds초 동안 장애물을 무시한다. 이미 느려져 있었다면 바로 풀린다.</summary>
+        public void IgnoreObstacles(float seconds)
+        {
+            ignoreUntil = Mathf.Max(ignoreUntil, Time.time + seconds);
+            slowUntil = 0f;
+        }
 
         void OnEnable()
         {
@@ -68,6 +78,7 @@ namespace Honk
             jumpT = -1f;
             stumbleUntil = 0f;
             slowUntil = 0f;
+            ignoreUntil = 0f;
             HitCount = 0;
             xVelocity = 0f;
             CurrentSpeed = 0f;
@@ -81,13 +92,13 @@ namespace Honk
 
         void HandleHorizontal(int direction)
         {
-            if (!game.IsPlaying || IsStumbling) return;
+            if (!game.IsRunning || IsStumbling) return;
             Lane = Mathf.Clamp(Lane + direction, 0, HonkLanes.Count - 1);
         }
 
         void HandleJump()
         {
-            if (!game.IsPlaying || IsJumping || IsStumbling) return;
+            if (!game.IsRunning || IsJumping || IsStumbling) return;
             jumpT = 0f;
         }
 
@@ -96,7 +107,7 @@ namespace Honk
             float dt = Time.deltaTime;
 
             float speed = 0f;
-            if (game.IsPlaying)
+            if (game.IsRunning)
             {
                 speed = config.farmerSpeed;
                 if (IsStumbling) speed = 0f;
@@ -125,9 +136,51 @@ namespace Honk
         {
             if (!visual) return;
 
+            // 장애물 무시 중에는 몸이 통통 커졌다 작아진다 (끝나기 0.6초 전부터 잦아듦)
+            float left = ignoreUntil - Time.time;
+            float pulse = left > 0f ? Mathf.Abs(Mathf.Sin(Time.time * 16f)) * 0.12f * Mathf.Clamp01(left / 0.6f) : 0f;
+            visual.localScale = Vector3.one * (1f + pulse);
+
+            // 거위를 놓쳤다: 시작하자마자 앞으로 철퍼덕 넘어져 그대로 엎드려 있다
+            // 거위를 잡았다: 기뻐서 폴짝폴짝 뛰며 좌우로 들썩인다
+            if (game.Celebrating)
+            {
+                float hop = Mathf.Abs(Mathf.Sin(Time.time * 8.5f));
+                visual.localPosition = new Vector3(0f, hop * 0.75f, 0f);
+                if (anim.Active)
+                {
+                    anim.Float(art.speedParam, 0f);
+                    anim.Float(art.runRateParam, 1.3f); // 신나서 발을 구른다
+                    anim.Bool(art.jumpParam, false);
+                    visual.localRotation = Quaternion.identity;
+                }
+                else
+                {
+                    float joy = 1f - Mathf.Exp(-14f * dt);
+                    visual.localRotation = Quaternion.Slerp(visual.localRotation, Quaternion.Euler(-12f, 0f, Mathf.Sin(Time.time * 8.5f) * 12f), joy);
+                }
+                return;
+            }
+
+            if ((game.IsEnding && !game.EndingCaught) || game.State == GameState.Escaped)
+            {
+                if (anim.Active)
+                {
+                    anim.Float(art.speedParam, 0f);
+                    anim.Float(art.runRateParam, 0f);
+                    anim.Bool(art.jumpParam, false);
+                }
+                float fall = 1f - Mathf.Exp(-14f * dt);
+                visual.localRotation = Quaternion.Slerp(visual.localRotation, Quaternion.Euler(86f, 0f, -8f), fall);
+                visual.localPosition = Vector3.Lerp(visual.localPosition, new Vector3(0f, 0.3f, 0.2f), fall);
+                return;
+            }
+
             if (anim.Active)
             {
                 anim.Float(art.speedParam, CurrentSpeed);
+                // 달리기 재생 배율 (달리기 동작 하나만 있는 모델용): 멈추면 0, 진흙에서는 느리게
+                anim.Float(art.runRateParam, CurrentSpeed <= 0.01f ? 0f : Mathf.Clamp(CurrentSpeed / Mathf.Max(0.01f, config.farmerSpeed), 0.5f, 1.5f));
                 anim.Bool(art.jumpParam, IsJumping);
                 visual.localRotation = Quaternion.identity;
                 visual.localPosition = Vector3.zero;
@@ -172,6 +225,13 @@ namespace Honk
 
             var obstacle = other.GetComponentInParent<Obstacle>();
             if (obstacle == null || obstacle.Knocked) return;
+
+            if (IgnoresObstacles)
+            {
+                // 무시 중: 단단한 장애물은 튕겨 내고 그대로 달린다. 진흙과 깃털은 그냥 지나간다
+                if (obstacle.kind != ObstacleKind.Slow) obstacle.Knock();
+                return;
+            }
 
             if (obstacle.kind == ObstacleKind.Slow)
             {
