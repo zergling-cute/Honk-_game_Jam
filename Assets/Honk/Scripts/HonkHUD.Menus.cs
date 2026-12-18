@@ -49,6 +49,8 @@ namespace Honk
         RectTransform menuGooseRun;
         RectTransform playButtonRect;
         CanvasGroup menuButtons;
+        Image menuDustFarmer;
+        Image menuDustGoose;
         bool gooseOnLogo;        // 거위가 로고 그림 안 정해진 자리에 붙어 있다
         bool menuCharsOnBackground; // 농부와 거위가 배경 그림 위 정해진 자리에 붙어 있다
         bool startAfterLoading;  // 만화 뒤 로딩이 끝나면 게임 시작
@@ -139,6 +141,9 @@ namespace Honk
             if (menuCharsOnBackground)
             {
                 // 배경 그림 위 정해진 자리에 붙인다 (배경이 늘어나도 같이 늘어남). 좌우로 살짝 움직인다
+                // 발밑 먼지: 캐릭터보다 먼저 만들어 뒤에 깔리게. 오른쪽 아래(발 쪽)를 기준으로 커지며 뒤로 흩어진다
+                if (art.menuDustFarmer) menuDustFarmer = AreaPicture(bg, "DustFarmer", art.menuDustFarmer, art.menuDustFarmerArea, new Vector2(1f, 0f)).GetComponent<Image>();
+                if (art.menuDustGoose) menuDustGoose = AreaPicture(bg, "DustGoose", art.menuDustGoose, art.menuDustGooseArea, new Vector2(1f, 0f)).GetComponent<Image>();
                 menuFarmer = AreaPicture(bg, "Farmer", art.menuFarmer, art.menuFarmerArea, new Vector2(0.5f, 0f));
                 menuGooseRun = AreaPicture(bg, "GooseRun", art.menuGoose, art.menuGooseArea, new Vector2(0.5f, 0f));
             }
@@ -444,6 +449,8 @@ namespace Honk
                 menuFarmer.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 1.7f) * -1.2f);
                 menuGooseRun.anchoredPosition = new Vector2(Mathf.Sin(now * 1.7f - 0.9f) * 12f, Mathf.Abs(Mathf.Sin(now * 10f)) * 5f);
                 menuGooseRun.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 1.7f - 0.9f) * -1.5f);
+                AnimateDust(menuDustFarmer, now, 0f, menuFarmer.anchoredPosition.x);
+                AnimateDust(menuDustGoose, now, 0.45f, menuGooseRun.anchoredPosition.x);
             }
             else
             {
@@ -455,6 +462,19 @@ namespace Honk
             menuButtons.interactable = k2 >= 1f;
             menuButtons.blocksRaycasts = k2 >= 1f;
             playButtonRect.localScale = Vector3.one * Mathf.Max(0.001f, e) * (1f + 0.035f * Mathf.Sin(now * 4f));
+        }
+
+        /// <summary>발밑 먼지: 작게 피어올라 커지면서 뒤(왼쪽)로 밀려나며 옅어지기를 되풀이한다.</summary>
+        static void AnimateDust(Image dust, float now, float offset, float followX)
+        {
+            if (!dust) return;
+            float p = Mathf.Repeat(now * 1.15f + offset, 1f);
+            var rt = dust.rectTransform;
+            rt.anchoredPosition = new Vector2(followX - p * 26f, p * 6f);
+            rt.localScale = Vector3.one * Mathf.Lerp(0.7f, 1.2f, p);
+            var c = dust.color;
+            c.a = Mathf.Clamp01(Mathf.Min(p * 6f, (1f - p) * 2.2f));
+            dust.color = c;
         }
 
         /// <summary>꽥 한 번의 세기 (0 → 1 → 0, 0.6초)</summary>

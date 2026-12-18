@@ -85,6 +85,7 @@ MonoBehaviour:
   groundTexture: {fileID: 21300000, guid: 02be8e1aa8f0c264891a2360081da63b, type: 3}
   grassTextureA: {fileID: 21300000, guid: 547c591ed09e0544dbcd4807afdbcf87, type: 3}
   grassTextureB: {fileID: 21300000, guid: fc29276da339db24da670519d4ecfe81, type: 3}
+  roadEdge: {fileID: 21300000, guid: 7c017fc38d88f644ba962d3b055b6c58, type: 3}
   grassTilesAcross: 4
   netPickup:
     prefab: {fileID: 0}
@@ -194,6 +195,20 @@ MonoBehaviour:
   honkBurst: {fileID: 21300000, guid: 645a9a04a43122c48ab3d07a5643be2e, type: 3}
   menuFarmer: {fileID: 21300000, guid: ed3dbebf42fb75f4b8d77fd31fb2fba8, type: 3}
   menuGoose: {fileID: 21300000, guid: 4c0b8984b4a1f9240a98695771e05a6e, type: 3}
+  menuDustFarmer: {fileID: 21300000, guid: c8f51ffb59eea1b4882f08b9db10dabf, type: 3}
+  menuDustFarmerArea:
+    serializedVersion: 2
+    x: 0.0167
+    y: 0.3161
+    width: 0.2148
+    height: 0.0536
+  menuDustGoose: {fileID: 21300000, guid: ded98dab9ff32c74883729983e1a5ff9, type: 3}
+  menuDustGooseArea:
+    serializedVersion: 2
+    x: 0.4731
+    y: 0.3135
+    width: 0.1269
+    height: 0.063
   playButton: {fileID: 21300000, guid: 535a269f933c4fe4fbda4ace8de7b679, type: 3}
   exitIcon: {fileID: 21300000, guid: 09f73918aa5ec1b48b47d640ee67c4bc, type: 3}
   menuCharactersSeparate: 1
@@ -237,6 +252,7 @@ MonoBehaviour:
     ground: {fileID: 21300000, guid: b59e063dfcda28e4c933c47819290f3d, type: 3}
     grassA: {fileID: 21300000, guid: 31c7a610e39960d40b1d984cbe5a6edd, type: 3}
     grassB: {fileID: 21300000, guid: 9b7d6d2707bd85e4ca031781e2edd10f, type: 3}
+    roadEdge: {fileID: 21300000, guid: d89ba6ab4733bca4ba99ecaf9418806a, type: 3}
     barn: {fileID: 2800000, guid: 9add212d9ca41844896e460f887ce31c, type: 3}
     tree: {fileID: 2800000, guid: 5453cea14d2d9b9418c5ec3e9a0af71b, type: 3}
     box: {fileID: 2800000, guid: 0cc66ea3b4b5ba34096af1c840329e1e, type: 3}
@@ -247,6 +263,7 @@ MonoBehaviour:
     ground: {fileID: 21300000, guid: bb1bf2a3e4fc46e4890135ee1d683422, type: 3}
     grassA: {fileID: 21300000, guid: 9cf80eae2ce4a59438b0c80efb47b03a, type: 3}
     grassB: {fileID: 21300000, guid: 3daaf6278f82843498ad9f3afa8c9f41, type: 3}
+    roadEdge: {fileID: 21300000, guid: 2892fe5f24cf87e40926ab237e423a64, type: 3}
     barn: {fileID: 2800000, guid: a95622b1bf27e26429f726e7d0f9345e, type: 3}
     tree: {fileID: 2800000, guid: 8ad67867fc498574d9f692f1a1f6d9d0, type: 3}
     box: {fileID: 2800000, guid: 092865fe7481a884da84455796505ef9, type: 3}

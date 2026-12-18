@@ -61,6 +61,8 @@ namespace Honk
         [Tooltip("길 양옆 잔디에 입히는 그림 두 장. 길 조각마다 번갈아 나온다 (한 장만 넣으면 그것만)")]
         public Sprite grassTextureA;
         public Sprite grassTextureB;
+        [Tooltip("길 양쪽 가장자리에 덮는 그림: 풀(또는 눈)이 길 안쪽으로 들쭉날쭉 번져 들어온 모양. 세로로 긴 그림, 오른쪽이 풀이고 왼쪽은 투명")]
+        public Sprite roadEdge;
         [Tooltip("잔디 그림을 가로로 몇 번 이어 붙일지 (잔디 판 너비 40m 기준)")]
         public float grassTilesAcross = 4f;
 
@@ -180,6 +182,12 @@ namespace Honk
         public Sprite menuFarmer;
         [Tooltip("메인 화면에서 도망치는 거위")]
         public Sprite menuGoose;
+        [Tooltip("메인 화면: 농부 발밑에서 피어오르는 먼지 (배경에서 떼어 낸 그림)")]
+        public Sprite menuDustFarmer;
+        public Rect menuDustFarmerArea = new Rect(0.0167f, 0.3161f, 0.2148f, 0.0536f);
+        [Tooltip("메인 화면: 거위 뒤에서 피어오르는 먼지")]
+        public Sprite menuDustGoose;
+        public Rect menuDustGooseArea = new Rect(0.4731f, 0.3135f, 0.1269f, 0.063f);
         [Tooltip("큰 시작 버튼 (노란 버튼)")]
         public Sprite playButton;
         [Tooltip("나가기 버튼")]
@@ -307,6 +315,7 @@ namespace Honk
         public Sprite ground;
         public Sprite grassA;
         public Sprite grassB;
+        public Sprite roadEdge;
         public Texture2D barn;
         public Texture2D tree;
         public Texture2D box;

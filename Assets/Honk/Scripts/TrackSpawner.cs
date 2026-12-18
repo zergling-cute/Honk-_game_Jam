@@ -67,6 +67,8 @@ namespace Honk
                 }
             }
 
+            ApplyRoadEdge(map != null && map.roadEdge ? map.roadEdge : art.roadEdge);
+
             // 잔디 그림: 조각마다 번갈아 입힌다
             grassMaterials.Clear();
             if (groundChunk)
@@ -236,6 +238,71 @@ namespace Honk
                         PlaceScenery(chunk, boxSlot, new Vector3(side * (fence + 1.2f), 0f, z + 1.25f), 180f + Random.Range(-35f, 35f), 0.9f, boxSkin);
                 }
             }
+        }
+
+        const string EdgeName = "RoadEdge";
+        Material edgeMaterial;
+
+        /// <summary>
+        /// 길 양쪽 가장자리에 풀(눈)이 번져 들어온 띠를 덮는다. 길 조각 원본에 납작한 판 두 장을 붙여 두면 복제되는 조각마다 따라온다.
+        /// 그림의 투명한 부분은 잘라 내고(알파 컷) 풀과 같은 재질로 그려서, 옆의 풀밭과 빛, 안개가 똑같이 먹는다.
+        /// </summary>
+        void ApplyRoadEdge(Sprite sprite)
+        {
+            if (!groundChunk) return;
+            Renderer grass = null;
+            foreach (var r in groundChunk.GetComponentsInChildren<Renderer>(true))
+                if (r.name == "Grass" && r.sharedMaterial) grass = r;
+
+            var holder = groundChunk.transform.Find(EdgeName);
+            if (!sprite || !grass)
+            {
+                if (holder) holder.gameObject.SetActive(false);
+                return;
+            }
+            if (!holder)
+            {
+                holder = new GameObject(EdgeName).transform;
+                holder.SetParent(groundChunk.transform, false);
+                float pathHalf = config.laneWidth * HonkLanes.Count * 0.5f + 0.3f;
+                // 길 안쪽 0.9m에서 평평하게 시작해 울타리 쪽(바깥 0.9m)으로 갈수록 높아지는 풀 둔덕
+                const float inward = 0.9f, outward = 0.9f, rise = 0.42f;
+                float flat = inward + outward;
+                float width = Mathf.Sqrt(flat * flat + rise * rise);
+                float tilt = Mathf.Atan2(rise, flat) * Mathf.Rad2Deg;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    var col = quad.GetComponent<Collider>();
+                    if (col) Destroy(col);
+                    quad.name = side < 0f ? "EdgeLeft" : "EdgeRight";
+                    quad.transform.SetParent(holder, false);
+                    quad.transform.localPosition = new Vector3(side * (pathHalf - inward + flat * 0.5f), 0.015f + rise * 0.5f, 0f);
+                    // 눕힌 뒤, 바깥쪽이 들리게 기울인다
+                    quad.transform.localRotation = Quaternion.Euler(0f, 0f, side * tilt) * Quaternion.Euler(90f, 0f, 0f);
+                    // 그림의 오른쪽(풀)이 길 바깥을 향하게: 왼쪽 것은 좌우를 뒤집는다
+                    quad.transform.localScale = new Vector3(side * width, config.chunkLength, 1f);
+                    var qr = quad.GetComponent<Renderer>();
+                    qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+            }
+            holder.gameObject.SetActive(true);
+
+            if (!edgeMaterial) edgeMaterial = new Material(grass.sharedMaterial) { name = "RoadEdge" };
+            sprite.texture.wrapMode = TextureWrapMode.Repeat;
+            edgeMaterial.mainTexture = sprite.texture;
+            // 그림 한 장이 세로 5m쯤 되게 이어 붙인다
+            float tileLength = (config.laneWidth * 0.65f) * sprite.rect.height / Mathf.Max(1f, sprite.rect.width);
+            edgeMaterial.mainTextureScale = new Vector2(1f, Mathf.Max(1f, Mathf.Round(config.chunkLength / Mathf.Max(0.5f, tileLength))));
+            edgeMaterial.color = Color.white;
+            // 알파 컷 (URP Lit과 Standard 둘 다 같은 키워드)
+            if (edgeMaterial.HasProperty("_AlphaClip")) edgeMaterial.SetFloat("_AlphaClip", 1f);
+            if (edgeMaterial.HasProperty("_Mode")) edgeMaterial.SetFloat("_Mode", 1f);
+            if (edgeMaterial.HasProperty("_Cutoff")) edgeMaterial.SetFloat("_Cutoff", 0.5f);
+            edgeMaterial.EnableKeyword("_ALPHATEST_ON");
+            edgeMaterial.SetOverrideTag("RenderType", "TransparentCutout");
+            edgeMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            foreach (var r in holder.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = edgeMaterial;
         }
 
         /// <summary>옷장의 맵 미리보기용 길 조각 하나: 지금 맵 스킨의 길, 잔디, 길가 프랍이 실제 게임과 같은 방식으로 놓인다.</summary>

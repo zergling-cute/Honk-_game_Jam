@@ -19,7 +19,7 @@ namespace Honk.EditorTools
         const string SceneryDir = "Assets/Honk/Art/Models/Scenery";
         const string IconDir = "Assets/Honk/Art/Icons";
         // 맵 스킨: "기본이름_스킨이름.png" 으로 넣으면 스킨이름별로 묶인다
-        static readonly string[] MapSprites = { "groundTexture", "grassTextureA", "grassTextureB" }; // Icons 폴더
+        static readonly string[] MapSprites = { "groundTexture", "grassTextureA", "grassTextureB", "roadEdge" }; // Icons 폴더
         static readonly string[] MapTextures = { "Barn", "AppleTree", "AppleBox" };                  // Models/Scenery 폴더
 
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
@@ -27,7 +27,7 @@ namespace Honk.EditorTools
             foreach (var p in imported)
             {
                 string path = p.Replace('\\', '/');
-                bool mapPicture = path.StartsWith(SceneryDir + "/") || (path.StartsWith(IconDir + "/") && Path.GetFileName(path).Contains("Texture"));
+                bool mapPicture = path.StartsWith(SceneryDir + "/") || (path.StartsWith(IconDir + "/") && (Path.GetFileName(path).Contains("Texture") || Path.GetFileName(path).StartsWith("roadEdge")));
                 if (path.EndsWith(".png") && (path.StartsWith(FarmerDir + "/") || path.StartsWith(GooseDir + "/") || mapPicture))
                 {
                     EditorApplication.delayCall -= Refresh;
@@ -97,6 +97,7 @@ namespace Honk.EditorTools
                     ground = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + "/groundTexture_" + name + ".png"),
                     grassA = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + "/grassTextureA_" + name + ".png"),
                     grassB = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + "/grassTextureB_" + name + ".png"),
+                    roadEdge = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + "/roadEdge_" + name + ".png"),
                     barn = AssetDatabase.LoadAssetAtPath<Texture2D>(SceneryDir + "/Barn_" + name + ".png"),
                     tree = AssetDatabase.LoadAssetAtPath<Texture2D>(SceneryDir + "/AppleTree_" + name + ".png"),
                     box = AssetDatabase.LoadAssetAtPath<Texture2D>(SceneryDir + "/AppleBox_" + name + ".png"),
@@ -126,7 +127,7 @@ namespace Honk.EditorTools
             if (a.Length != b.Length) return false;
             for (int i = 0; i < a.Length; i++)
             {
-                if (a[i] == null || a[i].name != b[i].name || a[i].ground != b[i].ground || a[i].grassA != b[i].grassA || a[i].grassB != b[i].grassB
+                if (a[i] == null || a[i].name != b[i].name || a[i].ground != b[i].ground || a[i].grassA != b[i].grassA || a[i].grassB != b[i].grassB || a[i].roadEdge != b[i].roadEdge
                     || a[i].barn != b[i].barn || a[i].tree != b[i].tree || a[i].box != b[i].box
                     || a[i].barnModel != b[i].barnModel || a[i].treeModel != b[i].treeModel || a[i].boxModel != b[i].boxModel) return false;
             }
