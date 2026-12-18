@@ -65,13 +65,13 @@ namespace Honk
 
         void HandleHorizontal(int direction)
         {
-            if (!game.IsPlaying || IsStumbling) return;
+            if (!game.IsPlaying || game.Escaping || IsStumbling) return;
             Lane = Mathf.Clamp(Lane + direction, 0, HonkLanes.Count - 1);
         }
 
         void HandleJump()
         {
-            if (!game.IsPlaying || IsJumping || IsStumbling) return;
+            if (!game.IsPlaying || game.Escaping || IsJumping || IsStumbling) return;
             jumpT = 0f;
         }
 

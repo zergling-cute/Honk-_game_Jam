@@ -64,6 +64,16 @@ namespace Honk
         [Min(0.1f)] public float dodgeInterval = 0.6f;
         [Tooltip("간격마다 실제로 피할 확률. 0이면 끈다.")]
         [Range(0f, 1f)] public float dodgeChance = 0.6f;
+        [Header("거위 함정 가속")]
+        [Tooltip("건초나 수레를 하나 넘을 때마다 더해지는 속도. 0이면 끈다.")]
+        [Min(0f)] public float hurdleSpeedBonus = 0.5f;
+        [Tooltip("함정 가속의 최댓값. 아이템에 맞으면 쌓인 가속은 0으로 돌아간다.")]
+        [Min(0f)] public float hurdleSpeedMax = 3f;
+        [Header("시작 연출")]
+        [Tooltip("게임 시작 때 거위가 농부 앞에서 startDistance까지 달아나는 시간(초). 0이면 끈다.")]
+        [Min(0f)] public float getawayDuration = 3f;
+        [Tooltip("달아나기 시작하는 추격 거리")]
+        [Min(1.2f)] public float getawayFrom = 3.5f;
         public float dangerDistance = 10f;
         [Tooltip("이 시간 안에 잡으면 별 하나 추가(초)")]
         public float parTime = 60f;
@@ -82,7 +92,7 @@ namespace Honk
         public float megaphoneCooldown = 6f;
 
         [Header("옥수수")]
-        public float cornEatTime = 0.6f;
+        public float cornEatTime = 0.3f;
         [Tooltip("옥수수 레인에 머무르는 시간(초)")]
         public float cornLureTime = 2.5f;
         public float cornCooldown = 1f;

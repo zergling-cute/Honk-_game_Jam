@@ -30,6 +30,25 @@ namespace Honk
         Transform spawnRoot;
         float nextChunkZ;
         float nextRowZ;
+        bool holdRows;
+        // 연출이 끝난 뒤 첫 줄은 안개가 걸리는 거리부터 나와, 눈앞에서 갑자기 생기지 않는다.
+        const float ResumeAhead = 80f;
+
+        /// <summary>깔린 장애물과 아이템을 치우고 ResumeRows까지 새로 만들지 않는다.</summary>
+        public void HoldRows()
+        {
+            holdRows = true;
+            foreach (var o in obstacles) if (o) Destroy(o.gameObject);
+            foreach (var p in pickups) if (p) Destroy(p.gameObject);
+            obstacles.Clear();
+            pickups.Clear();
+        }
+
+        public void ResumeRows()
+        {
+            holdRows = false;
+            nextRowZ = farmer.position.z + ResumeAhead;
+        }
 
         void Awake()
         {
@@ -254,6 +273,7 @@ namespace Honk
 
         public void ResetTrack()
         {
+            holdRows = false;
             foreach (var g in grounds) if (g) Destroy(g);
             foreach (var o in obstacles) if (o) Destroy(o.gameObject);
             foreach (var p in pickups) if (p) Destroy(p.gameObject);
@@ -292,7 +312,7 @@ namespace Honk
                 nextChunkZ += config.chunkLength;
             }
 
-            while (nextRowZ < limit)
+            while (!holdRows && nextRowZ < limit)
             {
                 SpawnRow(nextRowZ);
                 nextRowZ += Random.Range(config.rowSpacingMin, config.rowSpacingMax);

@@ -148,7 +148,7 @@ namespace Honk
                 appliedScreen != new Vector2Int(Screen.width, Screen.height))) ApplyLayout();
             if (!game || !config) return;
 
-            bool danger = game.IsPlaying && game.Distance <= config.dangerDistance;
+            bool danger = game.IsPlaying && !game.Escaping && game.Distance <= config.dangerDistance;
             gaugeColor = danger ? Color.Lerp(Orange, Red, Mathf.PingPong(Time.time * 4f, 1f)) : Orange;
             if (!items) return;
             float shared = items.Lock01;
@@ -383,7 +383,7 @@ namespace Honk
         // 거위 머리 위 질주 게이지. 가로 길이는 거위가 있는 자리의 차선 폭보다 좁다.
         void UpdateSprintBar()
         {
-            bool show = game.State == GameState.Playing && Camera.main;
+            bool show = game.State == GameState.Playing && !game.Escaping && Camera.main;
             sprintBar.gameObject.SetActive(show);
             if (!show) return;
             var head = game.goose.transform.position + Vector3.up * 2.75f;
@@ -892,8 +892,9 @@ namespace Honk
         {
             float target = Mathf.Lerp(90f, 560f, Mathf.Clamp01(game.Distance / config.escapeDistance));
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
-            if (game.State == GameState.Ready || game.State == GameState.Intro)
+            if (game.State == GameState.Ready || game.State == GameState.Intro || game.Escaping)
             {
+                // 시작 연출 동안에는 게이지도 거위를 그대로 따라 벌어진다.
                 shownGap = target;
                 gapSpeed = 0f;
             }

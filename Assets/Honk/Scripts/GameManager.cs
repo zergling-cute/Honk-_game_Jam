@@ -27,6 +27,9 @@ namespace Honk
         AudioSource introAudio;
 
         public float Elapsed { get; private set; }
+        float getawayTime;
+        /// <summary>시작 직후 거위가 농부 앞에서 달아나는 중. 조작·장애물·시간·아이템·잡기는 아직이다.</summary>
+        public bool Escaping => State == GameState.Playing && getawayTime < config.getawayDuration;
         public int Stars { get; private set; }
         public bool IsPlaying => State == GameState.Playing && !Frozen;
         public bool Frozen => MenuOpen || Countdown > 0f;
@@ -124,6 +127,7 @@ namespace Honk
             items.ResetItems();
             Distance = config.startDistance;
             Elapsed = 0f;
+            getawayTime = 0f;
             Stars = 0;
             PlaceGoose();
             SetState(GameState.Ready);
@@ -137,7 +141,14 @@ namespace Honk
         public void StartRun()
         {
             if (State != GameState.Ready && State != GameState.Intro) return;
+            getawayTime = 0f;
+            if (config.getawayDuration > 0f)
+            {
+                Distance = config.getawayFrom;
+                track.HoldRows();
+            }
             SetState(GameState.Playing);
+            PlaceGoose();
             Notify("Honk! 거위가 도망쳤다!");
         }
 
@@ -145,7 +156,15 @@ namespace Honk
 
         void LateUpdate()
         {
-            if (IsPlaying)
+            if (IsPlaying && Escaping)
+            {
+                getawayTime += Time.deltaTime;
+                // 천천히 출발해 점점 멀어지다가 시작 위치에서 부드럽게 자리 잡는다.
+                float progress = Mathf.SmoothStep(0f, 1f, getawayTime / config.getawayDuration);
+                Distance = Mathf.Lerp(config.getawayFrom, config.startDistance, progress);
+                if (!Escaping) track.ResumeRows();
+            }
+            else if (IsPlaying)
             {
                 float dt = Time.deltaTime;
                 Elapsed += dt;

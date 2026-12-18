@@ -40,6 +40,10 @@ namespace Honk
         float lureUntil;
         float nextLaneChange;
         float nextDodge;
+        Obstacle lastHurdle;
+        int hurdles;
+        /// <summary>이번 판에 넘은 건초·수레만큼 빨라진 속도.</summary>
+        public float HurdleBonus => Mathf.Min(hurdles * config.hurdleSpeedBonus, config.hurdleSpeedMax);
         float nextDrop;
         float xVelocity;
         float hopT = -1f;
@@ -63,6 +67,8 @@ namespace Honk
             nextLaneChange = Time.time + config.gooseLaneChangeInterval;
             nextDrop = Time.time + config.gooseDropInterval;
             nextDodge = 0f;
+            lastHurdle = null;
+            hurdles = 0;
 
             Vector3 p = transform.position;
             p.x = HonkLanes.X(Lane, config.laneWidth);
@@ -87,6 +93,17 @@ namespace Honk
             }
             if (model) model.Flap(wingProgress);
             transform.position = p;
+            CountHurdle(z);
+        }
+
+        // 건초나 수레의 한가운데를 지나는 순간 한 번만 센다. 진흙·깃털은 세지 않는다.
+        void CountHurdle(float z)
+        {
+            if (!game.IsPlaying || IsStunned || IsEating) return;
+            var hurdle = track.FindAt(Lane, z, 2f, true);
+            if (!hurdle || hurdle == lastHurdle || z < hurdle.Z) return;
+            lastHurdle = hurdle;
+            hurdles++;
         }
 
         public void ApplyNet()
@@ -113,8 +130,10 @@ namespace Honk
             eatUntil = Time.time + config.laneChangeTime + config.cornEatTime;
         }
 
+        // 아이템에 맞으면 질주가 끊기고 쌓인 함정 가속도 0이 된다.
         void InterruptSprint()
         {
+            hurdles = 0;
             lastHitTime = game.Elapsed;
             sprintEnd = 0f;
             sprintCharge = 0f;
@@ -123,7 +142,7 @@ namespace Honk
         // 방해를 받는 동안에는 차지 않는다. 아이템을 맞히면 처음부터 다시 찬다.
         void ChargeSprint(float dt)
         {
-            if (config.sprintChance <= 0f || IsSprinting || IsStunned || IsSlowed || IsEating ||
+            if (game.Escaping || config.sprintChance <= 0f || IsSprinting || IsStunned || IsSlowed || IsEating ||
                 Time.time < lureUntil || game.items.Locked) return;
             sprintCharge += dt / config.sprintInterval;
             if (sprintCharge < 1f) return;
@@ -145,6 +164,7 @@ namespace Honk
                 else if (IsSlowed) speed *= config.netSpeedMultiplier;
                 else if (BreakingAway) speed = Mathf.Max(speed, config.farmerSpeed + config.breakawayLead);
                 if (IsSprinting) speed = Mathf.Max(speed, config.farmerSpeed + config.sprintLead);
+                if (!IsStunned && !IsEating && !IsSlowed) speed += HurdleBonus;
                 CurrentSpeed = speed;
                 if (!IsStunned) Think(now);
             }
@@ -180,6 +200,8 @@ namespace Honk
             if (now >= lureUntil) Dodge(now);
             if (now < lureUntil || (ahead && ahead.kind == ObstacleKind.Block)) return;
 
+            // 시작 연출 중에는 가운데 차선에서 곧장 달아난다.
+            if (game.Escaping) nextLaneChange = now + config.gooseLaneChangeInterval;
             if (now >= nextLaneChange)
             {
                 nextLaneChange = now + config.gooseLaneChangeInterval * Random.Range(0.6f, 1.4f);
@@ -190,7 +212,7 @@ namespace Honk
                 if (!intoFarmer && (!adjacent || adjacent.kind != ObstacleKind.Block)) Lane = candidate;
             }
 
-            if (now >= nextDrop)
+            if (now >= nextDrop && !game.Escaping)
             {
                 nextDrop = now + config.gooseDropInterval * Random.Range(0.7f, 1.3f);
                 track.SpawnFeatherPile(Lane, z - 1.5f);
@@ -198,7 +220,7 @@ namespace Honk
             }
         }
 
-        bool Cornered => game.Distance <= config.dodgeDistance;
+        bool Cornered => !game.Escaping && game.Distance <= config.dodgeDistance;
 
         // 잡힐 만큼 가까워졌는데 농부가 같은 차선이면 확률적으로 양옆 차선으로 피한다.
         // 투망·옥수수에 걸린 동안은 잡을 기회로 남긴다.
@@ -235,7 +257,7 @@ namespace Honk
             if (model)
             {
                 // Still on the title and result screens; faster while sprinting, slower in the net.
-                float rate = IsSprinting ? 2.2f : IsSlowed ? 0.8f : 1.4f;
+                float rate = IsSprinting ? 2.2f : game.Escaping ? 1.8f : IsSlowed ? 0.8f : 1.4f;
                 model.SetRunSpeed(CurrentSpeed > 0f ? rate : 0f);
                 model.Glow(game.SideBySide);
             }

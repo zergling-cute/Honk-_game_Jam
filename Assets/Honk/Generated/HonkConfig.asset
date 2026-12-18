@@ -41,6 +41,10 @@ MonoBehaviour:
   dodgeDistance: 8
   dodgeInterval: 0.6
   dodgeChance: 0.6
+  hurdleSpeedBonus: 0.5
+  hurdleSpeedMax: 3
+  getawayDuration: 3
+  getawayFrom: 3.5
   dangerDistance: 10
   parTime: 60
   itemHitLockTime: 3
@@ -49,7 +53,7 @@ MonoBehaviour:
   netCooldown: 1
   megaphoneStunTime: 0.75
   megaphoneCooldown: 6
-  cornEatTime: 0.6
+  cornEatTime: 0.3
   cornLureTime: 2.5
   cornCooldown: 1
   startingCharges: 1
