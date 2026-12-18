@@ -1,0 +1,79 @@
+using UnityEngine;
+
+namespace Honk
+{
+    /// <summary>게임 밸런스 수치를 한곳에 모은 설정 에셋. 플레이 중에도 인스펙터에서 바로 조정할 수 있다.</summary>
+    [CreateAssetMenu(menuName = "Honk/Config", fileName = "HonkConfig")]
+    public class HonkConfig : ScriptableObject
+    {
+        [Header("레인")]
+        public float laneWidth = 2.5f;
+        [Tooltip("레인 이동에 걸리는 시간(초)")]
+        public float laneChangeTime = 0.15f;
+
+        [Header("농부")]
+        public float farmerSpeed = 12f;
+        public float jumpHeight = 1.6f;
+        public float jumpDuration = 0.6f;
+        [Tooltip("장애물에 부딪혀 넘어져 있는 시간(초)")]
+        public float stumbleTime = 0.7f;
+        [Tooltip("진흙, 깃털 뭉치를 밟았을 때 속도 배율")]
+        public float slowZoneMultiplier = 0.6f;
+        public float slowZoneTime = 1f;
+
+        [Header("거위")]
+        public float gooseSpeed = 11.5f;
+        [Tooltip("시간이 지날수록 초당 늘어나는 거위 속도. 아이템을 써야만 잡을 수 있게 만든다.")]
+        public float gooseSpeedRamp = 0.02f;
+        public float gooseLaneChangeInterval = 1.8f;
+        public float gooseLookAhead = 7f;
+        public float gooseHopHeight = 1.2f;
+        public float gooseHopDuration = 0.5f;
+        public float gooseHopTrigger = 2.5f;
+        [Tooltip("옥수수에 끌려가다 장애물에 부딪혔을 때 멈추는 시간(초)")]
+        public float gooseObstacleStunTime = 1.2f;
+        [Tooltip("거위가 깃털 뭉치를 떨어뜨리는 간격(초)")]
+        public float gooseDropInterval = 6f;
+        public float gooseVisualOffset = 1f;
+
+        [Header("추격 거리")]
+        public float startDistance = 30f;
+        public float escapeDistance = 60f;
+        public float dangerDistance = 10f;
+        [Tooltip("이 시간 안에 잡으면 별 하나 추가(초)")]
+        public float parTime = 60f;
+
+        [Header("투망")]
+        public float netSpeedMultiplier = 0.5f;
+        public float netDuration = 3f;
+        public float netCooldown = 1f;
+
+        [Header("확성기")]
+        public float megaphoneStunTime = 1.5f;
+        public float megaphoneCooldown = 6f;
+
+        [Header("옥수수")]
+        public float cornEatTime = 0.6f;
+        [Tooltip("옥수수 레인에 붙잡혀 장애물을 피하지 않는 시간(초)")]
+        public float cornLureTime = 2.5f;
+        public float cornCooldown = 1f;
+
+        [Header("아이템 공통")]
+        public int startingCharges = 1;
+        public int maxCharges = 3;
+        public float projectileFlightTime = 0.6f;
+        public float projectileArc = 3f;
+
+        [Header("트랙 생성")]
+        public float chunkLength = 20f;
+        public float spawnAhead = 130f;
+        public float despawnBehind = 20f;
+        public float safeStartLength = 35f;
+        public float rowSpacingMin = 9f;
+        public float rowSpacingMax = 14f;
+        [Range(0f, 1f)] public float obstacleChance = 0.45f;
+        [Range(0f, 1f)] public float pickupChance = 0.22f;
+        [Range(0f, 1f)] public float jumpWeight = 0.45f;
+        [Range(0f, 1f)] public float blockWeight = 0.35f;
+    }
+}
