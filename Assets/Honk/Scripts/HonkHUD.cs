@@ -9,7 +9,7 @@ namespace Honk
 {
     /// <summary>
     /// 세로 화면 HUD를 실행 시 코드로 만든다: 거리 게이지, 아이템 버튼과 슬롯 3칸, 시작/결과 화면.
-    /// 기준 해상도 1080x1920, Safe Area 안에 배치한다.
+    /// 기준 해상도 1080x1920. 메인과 인게임 모두 9:16 화면으로 고정하고, 그 안의 Safe Area에 배치한다.
     /// </summary>
     public class HonkHUD : MonoBehaviour
     {
@@ -26,20 +26,35 @@ namespace Honk
 
         Font font;
         Sprite roundSprite;
-        Sprite circleSprite, levelSprite;
+        Sprite circleSprite;
 
         RectTransform safeArea;
         Rect appliedSafeArea;
+        Vector2Int appliedScreen;
+        readonly RectTransform[] bars = new RectTransform[4];
+        const float FrameAspect = 9f / 16f;
 
-        RectTransform distanceFill;
-        Image distanceFillImage;
+        // 거리 게이지: 농부와 거위 얼굴이 앞뒤로 엎치락뒤치락하며 쫓고 쫓긴다.
+        RectTransform distanceBar, farmerBadge;
+        readonly RectTransform[] farmerWind = new RectTransform[3], gooseWind = new RectTransform[3];
+        Color gaugeColor = Orange;
+        float shownGap, gapSpeed;
+        RectTransform taunt;
+        CanvasGroup tauntFade;
+        float tauntStart;
+        const float TauntTime = 1.7f;
+        Image tauntImage, surpriseImage, mishapImage;
+        RectTransform mishap;
+        CanvasGroup mishapFade;
+        float surpriseStart, mishapStart;
+        Sprite teasing, laughing, goosePanic, gooseNetted, gooseFed, farmerDizzy, farmerMuddy, farmerFeathered;
         readonly Image[] slotImages = new Image[3];
         readonly Image[] masks = new Image[3];
         readonly Sprite[] icons = new Sprite[3];
         Image[,] pips;
         GameObject startPanel;
         CanvasGroup titleFade;
-        RawImage titleArt, restingFace;
+        RawImage titleArt, titleGoose;
         RectTransform settingsArt;
         readonly RectTransform[] echoes = new RectTransform[3];
         GameObject resultPanel;
@@ -80,12 +95,14 @@ namespace Honk
             {
                 game.OnStateChanged += HandleState;
                 game.farmer.OnDamage += FlashDamage;
+                game.farmer.OnTripped += StartMishap;
             }
             if (items)
             {
                 items.OnChanged += RefreshItems;
                 items.OnShout += StartShout;
                 items.OnHit += StartImpact;
+                items.OnMiss += StartTaunt;
             }
         }
 
@@ -94,28 +111,29 @@ namespace Honk
             if (game)
             {
                 game.OnStateChanged -= HandleState;
-                if (game.farmer) game.farmer.OnDamage -= FlashDamage;
+                if (game.farmer)
+                {
+                    game.farmer.OnDamage -= FlashDamage;
+                    game.farmer.OnTripped -= StartMishap;
+                }
             }
             if (items)
             {
                 items.OnChanged -= RefreshItems;
                 items.OnShout -= StartShout;
                 items.OnHit -= StartImpact;
+                items.OnMiss -= StartTaunt;
             }
         }
 
         void Update()
         {
-            if (safeArea && Screen.safeArea != appliedSafeArea) ApplySafeArea();
+            if (safeArea && (Screen.safeArea != appliedSafeArea ||
+                appliedScreen != new Vector2Int(Screen.width, Screen.height))) ApplyLayout();
             if (!game || !config) return;
 
-            float d = game.Distance;
-            float closeness = 1f - Mathf.Clamp01(d / config.escapeDistance);
-            distanceFill.anchorMax = new Vector2(closeness, 1f);
-
-            bool danger = game.IsPlaying && d <= config.dangerDistance;
-            Color barColor = danger ? Color.Lerp(Orange, Red, Mathf.PingPong(Time.time * 4f, 1f)) : Orange;
-            distanceFillImage.color = barColor;
+            bool danger = game.IsPlaying && game.Distance <= config.dangerDistance;
+            gaugeColor = danger ? Color.Lerp(Orange, Red, Mathf.PingPong(Time.time * 4f, 1f)) : Orange;
             if (!items) return;
             float shared = items.Lock01;
             for (int i = 0; i < masks.Length; i++)
@@ -130,6 +148,8 @@ namespace Honk
             damageAt = -10f;
             shout.gameObject.SetActive(false);
             surprise.gameObject.SetActive(false);
+            mishap.gameObject.SetActive(false);
+            taunt.gameObject.SetActive(false);
             impact.gameObject.SetActive(false);
             gooseBadge.localScale = Vector3.one;
             startPanel.SetActive(state == GameState.Ready || state == GameState.Intro);
@@ -137,7 +157,7 @@ namespace Honk
             bool caught = state == GameState.Caught;
             resultPanel.SetActive(caught || state == GameState.Escaped);
             outcome.sprite = caught ? success : failure;
-            outcome.color = caught ? Green : Red;
+            outcome.color = Color.white;
             RefreshItems();
         }
 
@@ -181,6 +201,13 @@ namespace Honk
             return Sprite.Create(tex, new Rect(0,0,n,n), Vector2.one * 0.5f, 100f, 0, SpriteMeshType.FullRect);
         }
 
+        // Sticker art supplied for the game, under Resources/Emoji.
+        static Sprite Sticker(string name)
+        {
+            var tex = Resources.Load<Texture2D>("Emoji/" + name);
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), Vector2.one * 0.5f, 100f, 0, SpriteMeshType.FullRect);
+        }
+
         static Image Icon(RectTransform parent, Sprite sprite, float y, float size)
         {
             var rt = NewRect("Icon", parent);
@@ -200,83 +227,46 @@ namespace Honk
             var scaler = canvasGO.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             var root = (RectTransform)canvasGO.transform;
 
             damageEdge = MakeEdge(root);
             safeArea = NewRect("SafeArea", root);
             Stretch(safeArea);
-            ApplySafeArea();
 
             icons[0] = Symbol(".....yy....","....yyyy...","...y#..#y..","..y..##..y.",".y.##..##.y",".y#..##..#y","y..##..##.y","y.#..##..#y","yyyyyyyyyyy","o..o...o..o","...........");
             icons[1] = Symbol("......#..","....###.#","...####..","#######.#","#######..","...####.#",".##..##..",".##...#..","..##.....");
             icons[2] = Symbol("...yyy...","..yyyyy..","..yy#yy..","..yyyyy..","g.yy#yy.g","ggyyyyygg",".ggyyygg.","..ggggg..","...ggg...");
-            success = Symbol(".........",".......##","......###",".....###.","##..###..","######...",".####....","..##.....",".........");
-            failure = Symbol(".........",".##...##.",".###.###.","..#####..","...###...","..#####..",".###.###.",".##...##.",".........");
+            success = Sticker("farmer_smiling");
+            failure = Sticker("goose_laughing");
             pips = new Image[3, config.maxCharges];
 
-            // 거리 게이지: 오른쪽으로 찰수록 거위에 가까움
+            // 거리 게이지: 두 얼굴 사이 간격이 추격 거리다.
             var bar = NewRect("DistanceBar", safeArea);
             bar.anchorMin = new Vector2(0.1f, 1f);
             bar.anchorMax = new Vector2(0.9f, 1f);
             bar.pivot = new Vector2(0.5f, 1f);
             bar.anchoredPosition = new Vector2(62f, -100f);
             bar.sizeDelta = new Vector2(-212f, 46f);
-            AddImage(bar, new Color(0f, 0f, 0f, 0.35f), roundSprite, true);
-
-            distanceFill = NewRect("Fill", bar);
-            distanceFill.anchorMin = Vector2.zero;
-            distanceFill.anchorMax = new Vector2(0.5f, 1f);
-            distanceFill.offsetMin = Vector2.zero;
-            distanceFill.offsetMax = Vector2.zero;
-            distanceFillImage = AddImage(distanceFill, Orange, roundSprite, true);
-
+            distanceBar = bar;
+            for (int i = 0; i < farmerWind.Length * 2; i++)
+            {
+                var wind = NewRect("Wind", bar);
+                AddImage(wind, Cream, roundSprite, true).raycastTarget = false;
+                if (i < 3) farmerWind[i] = wind;
+                else gooseWind[i - 3] = wind;
+            }
             // Anchor the two portraits on opposite sides of the gap so both stay visible at capture.
-            var farmerFace = Symbol(
-                ".....kkkkkk.....",
-                "....kyyyyyyk....",
-                "...kyyyyyyyyk...",
-                "...kyyhhhhyyk...",
-                "...krrrrrrrrk...",
-                ".kkkyyyyyyyykkk.",
-                "kyyyyyyyyyyyyyyk",
-                ".kkbbbbbbbbbbkk.",
-                "..kbbssskksbbk..",
-                "..kbskssskssbk..",
-                "..kskkssskkssk..",
-                "..ksssssoosssk..",
-                "...ksbbbbbbsk...",
-                "...kbbkwwkbbk...",
-                "....kkbbbbkk....",
-                "......kkkk......");
-            var gooseFace = Symbol(
-                ".......kkkkkk...",
-                "......kwwwwwwk..",
-                ".....kwwwwwwwwk.",
-                "....kwwwwwwwwwk.",
-                "....kwwkkwwwwwk.",
-                "...kkwwkkwwwwwk.",
-                "..koookwwwwwwwk.",
-                ".koooookwwwwwk..",
-                "koooooookwwwk...",
-                ".kkkkkkkwwwwk...",
-                ".......kwwwwk...",
-                ".......kwwwwk...",
-                ".......kwwwwk...",
-                "......kwwwwwwk..",
-                ".....kwwwwwwwwk.",
-                ".....kkkkkkkkkk.");
-            var farmer = Icon(distanceFill, farmerFace, 0.5f, 112f).rectTransform;
-            var goose = Icon(bar, gooseFace, 0.5f, 112f).rectTransform;
+            var farmerFace = success;
+            var gooseFace = Sticker("goose_running");
+            var farmer = farmerBadge = Icon(bar, farmerFace, 0.5f, 175f).rectTransform;
+            var goose = Icon(bar, gooseFace, 0.5f, 185f).rectTransform;
             farmer.name = "FarmerFace";
             goose.name = "GooseFace";
             gooseBadge = goose;
             BuildSprint();
             BuildFeedback();
-            farmer.anchorMin = farmer.anchorMax = goose.anchorMin = goose.anchorMax = new Vector2(1f, 0.5f);
-            farmer.pivot = new Vector2(1f, 0.5f);
-            goose.pivot = new Vector2(0f, 0.5f);
+            farmer.anchorMin = farmer.anchorMax = goose.anchorMin = goose.anchorMax = new Vector2(0f, 0.5f);
 
             // Each slot fires its item directly.
             for (int i = 0; i < slotImages.Length; i++)
@@ -313,13 +303,20 @@ namespace Honk
             var result = NewRect("ResultPanel", root);
             Stretch(result);
             AddImage(result, new Color(0f, 0f, 0f, 0.65f), null, false);
-            outcome = Icon(result, success, 0.59f, 200f);
+            outcome = Icon(result, success, 0.59f, 560f);
             BuildResultButtons(result);
             resultPanel = result.gameObject;
             resultPanel.SetActive(false);
             BuildPause(root);
             foreach (var buttonControl in root.GetComponentsInChildren<Button>(true))
                 buttonControl.navigation = new Navigation { mode = Navigation.Mode.None };
+            // Last siblings, so effects sliding in from outside the frame stay hidden.
+            for (int i = 0; i < bars.Length; i++)
+            {
+                bars[i] = NewRect("FrameBar", root);
+                AddImage(bars[i], new Color32(30, 49, 63, 255), null, false).raycastTarget = false;
+            }
+            ApplyLayout();
         }
 
         static Image MakeEdge(RectTransform root)
@@ -390,7 +387,7 @@ namespace Honk
             dismiss.targetGraphic = shade;
             dismiss.transition = Selectable.Transition.None;
             dismiss.onClick.AddListener(CloseSettings);
-            // Both entry points use the same controls, so the slider and toggle values stay in sync.
+            // Both entry points use the same controls, so the toggle values stay in sync.
             BuildSettings(panel);
             menu.SetActive(false);
             countdown = NewText(root, "Countdown", "", 220, Cream, TextAnchor.MiddleCenter);
@@ -440,7 +437,7 @@ namespace Honk
                 float beat = Mathf.Repeat(Time.time * 2f, 1f);
                 escapeTrail.anchoredPosition = new Vector2(-120f + 44f * beat, -105f);
                 gooseBadge.anchoredPosition = Vector2.up * (12f * Mathf.Abs(Mathf.Sin(beat * Mathf.PI)));
-                distanceFillImage.color = Color.Lerp(Orange, new Color32(0, 175, 232, 255), 0.7f + 0.3f * Mathf.Sin(beat * 6.28f));
+                gaugeColor = Color.Lerp(Orange, new Color32(0, 175, 232, 255), 0.7f + 0.3f * Mathf.Sin(beat * 6.28f));
             }
             else gooseBadge.anchoredPosition = Vector2.zero;
         }
@@ -468,27 +465,10 @@ namespace Honk
                     new Vector2(i % 2 == 0 ? 165 : 115, 12));
                 AddImage(tail, i % 2 == 0 ? Cream : Orange, null, false).raycastTarget = false;
             }
-            var determined = Symbol(
-                "......kkkkkk....",
-                "....kkwwwwwwkk..",
-                "...kwwwwwwwwwwk.",
-                "..kwwwwwwwkkwwk.",
-                "..kwwwwwkkwwwwwk",
-                "..kwwwkkkwwwwwwk",
-                "..kwwwkkwwwwwwwk",
-                ".kkwwwwwwwwwwwk.",
-                "koookwwwwwwwwk..",
-                "kooooookwwwwwk..",
-                ".kkkkkkwwwwwwk..",
-                "......kwwwwwwwk.",
-                "......kwwwwwwwwk",
-                ".....kwwwwwwwwwk",
-                "....kwwwwwwwwwk.",
-                "....kkkkkkkkkk..");
-            Icon(sprintFace, determined, 0.5f, 196f);
+            Icon(sprintFace, Sticker("goose_running"), 0.5f, 260f).rectTransform.localScale = new Vector3(-1f, 1f, 1f);
             var bolt = Symbol("....yyyy.","...yyyy..","..yyyy...","..yyyyyy.","...yyyy..","...yyy...","..yyy....","..yy.....",".y.......");
             lightning = Icon(sprintFace, bolt, 0.5f, 138f).rectTransform;
-            lightning.anchoredPosition = new Vector2(-136, 14);
+            lightning.anchoredPosition = new Vector2(-165, 14);
             var edge = lightning.gameObject.AddComponent<Outline>();
             edge.effectColor = new Color32(90, 42, 14, 255);
             edge.effectDistance = new Vector2(6, -6);
@@ -507,7 +487,7 @@ namespace Honk
                 10f * Mathf.Sin(Time.time * 32f));
             sprintFace.localRotation = Quaternion.Euler(0, 0, 8f);
             lightning.localScale = Vector3.one * (1f + 0.14f * Mathf.Sin(Time.time * 26f));
-            distanceFillImage.color = Color.Lerp(Orange, Color.yellow, Mathf.PingPong(Time.time * 7f, 1f));
+            gaugeColor = Color.Lerp(Orange, Color.yellow, Mathf.PingPong(Time.time * 7f, 1f));
             gooseBadge.localScale = Vector3.one * (1f + 0.13f * Mathf.Sin(Time.time * 28f));
 
             // Start at the bird and sweep outward. Keep the middle of the track unobstructed.
@@ -530,7 +510,7 @@ namespace Honk
             if (!chaseCamera) chaseCamera = Camera.main;
             if (!chaseCamera) return Vector2.zero;
             var screen = chaseCamera.WorldToScreenPoint(bird.transform.position + Vector3.up);
-            var canvas = distanceFillImage.canvas;
+            var canvas = safeArea.GetComponentInParent<Canvas>();
             var uiCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(safeArea, screen, uiCamera, out var local);
             return local;
@@ -542,26 +522,9 @@ namespace Honk
             Place(shout, new Vector2(0f, 0.74f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(500f, 210f));
             shoutFade = shout.gameObject.AddComponent<CanvasGroup>();
             shoutFade.blocksRaycasts = false;
-            var yelling = Symbol(
-                ".....kkkkkk.....",
-                "....kyyyyyyk....",
-                "...kyyyyyyyyk...",
-                "...kyyhhhhyyk...",
-                "...krrrrrrrrk...",
-                ".kkkyyyyyyyykkk.",
-                "kyyyyyyyyyyyyyyk",
-                ".kkbbbbbbbbbbkk.",
-                "..kbbkssssskbk..",
-                "..kbskkssskksk..",
-                "..kssskssskssk..",
-                "..ksssbwwwbssk..",
-                "...ksbkkkkkbk...",
-                "...kbbkrrrkbbk..",
-                "....kbbrrrbbk...",
-                ".....kkkkkkk....");
-            Icon(shout, yelling, 0.5f, 184f).rectTransform.anchoredPosition = Vector2.left * 145f;
+            Icon(shout, Sticker("farmer_megaphone"), 0.5f, 340f).rectTransform.anchoredPosition = Vector2.left * 85f;
             var cry = NewText(shout, "ShoutMarks", "!@#$!@#$", 56, Cream, TextAnchor.MiddleCenter);
-            SetAnchors(cry.rectTransform, new Vector2(0.38f, 0.32f), new Vector2(1.1f, 0.95f));
+            SetAnchors(cry.rectTransform, new Vector2(0.62f, 0.55f), new Vector2(1.3f, 1.2f));
             cry.horizontalOverflow = HorizontalWrapMode.Overflow;
             cry.rectTransform.localRotation = Quaternion.Euler(0, 0, 10);
             cry.GetComponent<Outline>().effectDistance = new Vector2(4, -4);
@@ -572,32 +535,23 @@ namespace Honk
             Place(surprise, new Vector2(1f, 0.74f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(350f, 230f));
             surpriseFade = surprise.gameObject.AddComponent<CanvasGroup>();
             surpriseFade.blocksRaycasts = false;
-            var startledFace = Symbol(
-                "......kkkkkk....",
-                "....kkwwwwwwkk..",
-                "...kwwwwwwwwwwk.",
-                "...kwkkwwwkkwwk.",
-                "..kwkwwkwkwwkwwk",
-                "..kwkwkkwkwkkwwk",
-                "..kwkwwkwkwwkwwk",
-                "..kkwkkwwwkkwwwk",
-                ".kookkkkkwwwwwk.",
-                "kooooookwwwwwwk.",
-                ".kkkkrrkwwwwwk..",
-                "....krrkwwwwwk..",
-                "..koooookwwwwk..",
-                "...kkkkkwwwwwk..",
-                "......kwwwwwwwk.",
-                ".....kwwwwwwwwwk");
-            Icon(surprise, startledFace, 0.5f, 210f).rectTransform.anchoredPosition = Vector2.right * 42f;
-            var alarm = Icon(surprise, Symbol("yy..yy...","yy..yy...","yy..yy...","yy..yy...","yy..yy...",".........","yy..yy...","yy..yy...","........."), 0.5f, 120f);
-            alarm.rectTransform.anchoredPosition = new Vector2(-94f, 65f);
-            alarm.rectTransform.localRotation = Quaternion.Euler(0, 0, 14);
-            var ink = alarm.gameObject.AddComponent<Outline>();
-            ink.effectColor = new Color32(65, 29, 16, 255);
-            ink.effectDistance = new Vector2(6, -6);
+            goosePanic = Sticker("goose_surprised");
+            gooseNetted = Sticker("goose_caught");
+            gooseFed = Sticker("goose_corn");
+            surpriseImage = Icon(surprise, goosePanic, 0.5f, 340f);
             surprise.gameObject.SetActive(false);
 
+            farmerDizzy = Sticker("farmer_dizzy");
+            farmerMuddy = Sticker("farmer_mud");
+            farmerFeathered = Sticker("farmer_feathers");
+            mishap = NewRect("FarmerMishap", safeArea);
+            Place(mishap, new Vector2(0f, 0.69f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(360f, 360f));
+            mishapFade = mishap.gameObject.AddComponent<CanvasGroup>();
+            mishapFade.blocksRaycasts = false;
+            mishapImage = Icon(mishap, farmerDizzy, 0.5f, 360f);
+            mishap.gameObject.SetActive(false);
+            // 투망이 빗나가면 거위가 날개를 흔들고 혀를 날름거리며 약 올린다.
+            BuildTaunt();
             impact = NewRect("GooseImpact", safeArea);
             Place(impact, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, Vector2.zero);
             for (int i = 0; i < rays.Length; i++)
@@ -621,7 +575,140 @@ namespace Honk
         {
             shoutStart = Time.time;
             shout.gameObject.SetActive(true);
+            mishap.gameObject.SetActive(false);
+            ShowGoose(goosePanic);
+        }
+
+        void ShowGoose(Sprite face)
+        {
+            surpriseStart = Time.time;
+            surpriseImage.sprite = face;
             surprise.gameObject.SetActive(true);
+            taunt.gameObject.SetActive(false);
+        }
+
+        // Feather piles and mud are both slow zones; the template name tells them apart.
+        void StartMishap(Obstacle obstacle)
+        {
+            var feathers = game.track.featherPile;
+            mishapImage.sprite = obstacle.kind != ObstacleKind.Slow ? farmerDizzy :
+                feathers && obstacle.name.StartsWith(feathers.name) ? farmerFeathered : farmerMuddy;
+            mishapStart = Time.time;
+            mishap.gameObject.SetActive(true);
+            shout.gameObject.SetActive(false);
+        }
+
+        void UpdateMishap()
+        {
+            if (!mishap.gameObject.activeSelf) return;
+            float t = Time.time - mishapStart;
+            float enter = Mathf.Clamp01(t / 0.15f);
+            float shake = Mathf.Sin(t * 40f) * (1f - Mathf.Clamp01(t * 1.6f));
+            mishap.anchoredPosition = new Vector2(-400f * (1f - enter) * (1f - enter), 18f * shake);
+            mishap.localRotation = Quaternion.Euler(0, 0, 10f * shake);
+            mishap.localScale = Vector3.one * (1f + 0.2f * Mathf.Sin(enter * Mathf.PI));
+            mishapFade.alpha = Mathf.Clamp01((1.1f - t) / 0.25f);
+            if (t >= 1.1f) mishap.gameObject.SetActive(false);
+        }
+
+        void UpdateGooseReaction()
+        {
+            if (!surprise.gameObject.activeSelf) return;
+            float t = Time.time - surpriseStart;
+            float recoil = Mathf.Clamp01((t - 0.09f) / 0.18f);
+            float shake = Mathf.Sin(62f * t) * (1f - Mathf.Clamp01(t));
+            surprise.anchoredPosition = new Vector2(390f * (1f - recoil) * (1f - recoil), 14f * shake);
+            surprise.localRotation = Quaternion.Euler(0, 0, -8f + shake * 13f);
+            surprise.localScale = Vector3.one * (1f + 0.21f * Mathf.Sin(recoil * Mathf.PI) + 0.05f * shake);
+            surpriseFade.alpha = Mathf.Clamp01((1.15f - t) / 0.22f);
+            if (t >= 1.15f) surprise.gameObject.SetActive(false);
+        }
+
+        void StartTaunt()
+        {
+            tauntStart = Time.time;
+            taunt.gameObject.SetActive(true);
+            surprise.gameObject.SetActive(false);
+        }
+
+        void BuildTaunt()
+        {
+            taunt = NewRect("TauntingGoose", safeArea);
+            Place(taunt, new Vector2(1f, 0.69f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(480f, 480f));
+            tauntFade = taunt.gameObject.AddComponent<CanvasGroup>();
+            tauntFade.blocksRaycasts = false;
+            teasing = Sticker("goose_teasing");
+            laughing = Sticker("goose_laughing");
+            tauntImage = Icon(taunt, teasing, 0.5f, 480f);
+            taunt.gameObject.SetActive(false);
+        }
+
+        // Pops well into the screen and sways, switching between sticking out its tongue and pointing.
+        void UpdateTaunt()
+        {
+            if (!taunt.gameObject.activeSelf) return;
+            float t = Time.time - tauntStart;
+            float enter = Mathf.Clamp01(t / 0.16f);
+            float sway = Mathf.Sin(t * 13f);
+            tauntImage.sprite = Mathf.Repeat(t, 0.7f) < 0.35f ? teasing : laughing;
+            taunt.anchoredPosition = new Vector2(540f * (1f - enter) * (1f - enter) + 45f * sway,
+                34f * Mathf.Abs(sway));
+            taunt.localRotation = Quaternion.Euler(0, 0, -15f * sway);
+            taunt.localScale = Vector3.one * (1f + 0.3f * Mathf.Sin(enter * Mathf.PI));
+            tauntFade.alpha = Mathf.Clamp01((TauntTime - t) / 0.25f);
+            if (t >= TauntTime) taunt.gameObject.SetActive(false);
+        }
+
+        // Both runners surge and drop back around the real gap, like rubber banding in a racing game.
+        void UpdateChase()
+        {
+            float target = Mathf.Lerp(90f, 560f, Mathf.Clamp01(game.Distance / config.escapeDistance));
+            float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
+            if (game.State == GameState.Ready || game.State == GameState.Intro)
+            {
+                shownGap = target;
+                gapSpeed = 0f;
+            }
+            else
+            {
+                // A loose spring overshoots, so a sudden change reads as a burst of speed.
+                gapSpeed = (gapSpeed + (target - shownGap) * 70f * dt) * Mathf.Exp(-5f * dt);
+                shownGap = Mathf.Clamp(shownGap + gapSpeed * dt, 70f, 590f);
+            }
+
+            float time = Time.time;
+            bool running = game.State == GameState.Playing;
+            float sway = running ? 1f : 0f;
+            float middle = distanceBar.rect.width * 0.5f + sway * 30f * Mathf.Sin(time * 1.3f);
+            float farmerSurge = sway * (16f * Mathf.Sin(time * 3.1f) + 8f * Mathf.Sin(time * 5.3f));
+            float gooseSurge = sway * (14f * Mathf.Sin(time * 2.4f + 2f) + 6f * Mathf.Sin(time * 6.1f));
+            float farmerX = middle - shownGap * 0.5f + farmerSurge;
+            float gooseX = middle + shownGap * 0.5f + gooseSurge;
+            float farmerHop = sway * Mathf.Abs(Mathf.Sin(time * 11f));
+            float gooseHop = sway * Mathf.Abs(Mathf.Sin(time * 14f));
+
+            farmerBadge.anchoredPosition = new Vector2(farmerX, 14f * farmerHop);
+            farmerBadge.localRotation = Quaternion.Euler(0, 0, -sway * (8f + 5f * Mathf.Sin(time * 11f)));
+            // UpdateRunFeedback already set the breakaway bob on the goose.
+            gooseBadge.anchoredPosition = new Vector2(gooseX, gooseBadge.anchoredPosition.y + 11f * gooseHop);
+            gooseBadge.localRotation = Quaternion.Euler(0, 0, sway * 6f * Mathf.Sin(time * 14f));
+
+            // Wind streams behind whoever is gaining: the farmer closing in, or the goose pulling away.
+            SetWind(farmerWind, farmerX - 86f, running ? Mathf.Clamp01(-gapSpeed / 90f) : 0f, -1f);
+            SetWind(gooseWind, gooseX - 90f, running ? Mathf.Clamp01(gapSpeed / 90f) : 0f, -1f);
+        }
+
+        // side -1 trails to the left, behind a runner heading right.
+        void SetWind(RectTransform[] lines, float x, float strength, float side)
+        {
+            for (int i = 0; i < lines.Length; i++)
+            {
+                lines[i].gameObject.SetActive(strength > 0.08f);
+                float flicker = Mathf.Repeat(Time.time * 4f + i * 0.33f, 1f);
+                Place(lines[i], new Vector2(0f, 0.5f), new Vector2(side < 0 ? 1f : 0f, 0.5f),
+                    new Vector2(x + side * 26f * flicker, (i - 1) * 30f), new Vector2((35f + 45f * strength) * (1f - 0.5f * flicker), 9f));
+                lines[i].GetComponent<Image>().color = gaugeColor == Orange ? Cream : gaugeColor;
+            }
         }
 
         void StartImpact(ItemType type)
@@ -636,6 +723,8 @@ namespace Honk
             for (int i = 0; i < sparks.Length; i++)
                 sparks[i].color = i % 2 == 0 ? Cream : accent;
             impact.gameObject.SetActive(true);
+            if (type == ItemType.Net) ShowGoose(gooseNetted);
+            else if (type == ItemType.Corn) ShowGoose(gooseFed);
         }
 
         // Coordinates are fractions of the artwork, measured from its top left.
@@ -687,23 +776,31 @@ namespace Honk
             tap.targetGraphic = background;
             tap.transition = Selectable.Transition.None;
             tap.onClick.AddListener(game.BeginIntro);
-            titleArt = Picture("MainArt", start, "HonkOpen", 9f / 16f, 1f);
+            titleArt = Picture("MainArt", start, "TitleBackground", 9f / 16f, 1f);
             var art = titleArt.rectTransform;
-            restingFace = NewRect("RestingFace", art).gameObject.AddComponent<RawImage>();
-            restingFace.texture = Resources.Load<Texture2D>("Title/HonkClosed");
-            restingFace.raycastTarget = false;
-            Region(restingFace.rectTransform, 0.253f, 0.076f, 0.15f, 0.081f);
-            restingFace.uvRect = new Rect(0.253f, 1f - 0.157f, 0.15f, 0.081f);
+            // The logo waits without the goose; it pops up behind the sign on the honk.
+            var logo = Layer("Logo", art, "TitleLogo");
+            Region(logo.rectTransform, 28f / 941f, 80f / 1670f, 883f / 941f, 589f / 1670f);
+            titleGoose = Layer("TitleGoose", logo.rectTransform, "TitleGoose");
+            Region(titleGoose.rectTransform, 294f / 1536f, -18f / 1024f, 363f / 1536f, 377f / 1024f);
+            titleGoose.rectTransform.pivot = new Vector2(0.4f, 0.1f);
             for (int i = 0; i < echoes.Length; i++)
             {
                 var line = echoes[i] = NewRect("HonkRay", art);
-                line.anchorMin = line.anchorMax = new Vector2(0.344f, 0.895f);
+                line.anchorMin = line.anchorMax = new Vector2(0.375f, 0.9f);
                 AddImage(line, new Color32(255, 198, 20, 255), roundSprite, true).raycastTarget = false;
             }
             HitArea(art, "Play", 0.228f, 0.713f, 0.535f, 0.14f, game.BeginIntro);
             HitArea(art, "Settings", 0.293f, 0.865f, 0.195f, 0.1f, game.ToggleTitleSettings);
             HitArea(art, "ExitGame", 0.506f, 0.865f, 0.195f, 0.1f, Quit);
+        }
 
+        static RawImage Layer(string name, RectTransform parent, string asset)
+        {
+            var image = NewRect(name, parent).gameObject.AddComponent<RawImage>();
+            image.texture = Resources.Load<Texture2D>("Title/" + asset);
+            image.raycastTarget = false;
+            return image;
         }
 
         void CloseSettings()
@@ -719,21 +816,10 @@ namespace Honk
             Region(frame, 0.15f, 0.35f, 0.70f, 0.42f);
             AddImage(frame, Color.clear, null, false);
             HitArea(settingsArt, "CloseSettings", 0.71f, 0.33f, 0.13f, 0.074f, CloseSettings);
-            levelSprite = MakeRoundSprite(128, 63, true);
-            BuildVolumeSlider("Sound", 599f, 0.8f);
-            BuildVolumeSlider("Music", 724f, 0.55f);
-            var off = NewRect("VibrationOff", settingsArt);
-            Region(off, 387f / 720f, 819f / 1280f, 128f / 720f, 60f / 1280f);
-            AddImage(off, new Color32(100, 45, 20, 255), circleSprite, true).raycastTarget = false;
-            var track = NewRect("OffTrack", off);
-            SetAnchors(track, new Vector2(0.012f, 0.045f), new Vector2(0.988f, 0.92f));
-            AddImage(track, new Color32(185, 89, 44, 255), circleSprite, true).raycastTarget = false;
-            var knob = NewRect("Knob", off);
-            SetAnchors(knob, new Vector2(0.015f, 0.02f), new Vector2(0.465f, 0.98f));
-            IvoryCap(knob);
-            off.gameObject.SetActive(false);
-            HitArea(settingsArt, "Vibration", 0.217f, 0.618f, 0.565f, 0.091f,
-                () => off.gameObject.SetActive(!off.gameObject.activeSelf));
+            // The artwork shows all three switches on; an overlay draws the off position.
+            BuildToggle("Sound", 599f);
+            BuildToggle("Music", 724f);
+            BuildToggle("Vibration", 849f);
             // Reuse the button strip without repeating the gear at the top of the pause artwork.
             var strip = NewRect("PauseActions", settingsArt);
             pauseActions = strip.gameObject;
@@ -768,44 +854,20 @@ namespace Honk
         }
 
         // Values are local to the menu. Audio and device vibration are intentionally unchanged.
-        void BuildVolumeSlider(string name, float centerY, float initial)
+        void BuildToggle(string name, float centerY)
         {
-            var root = NewRect(name, settingsArt);
-            Region(root, 326f / 720f, (centerY - 42f) / 1280f, 222f / 720f, 84f / 1280f);
-            AddImage(root, new Color32(126, 54, 6, 255), circleSprite, true);
-
-            RectTransform Layer(string label, float x, float y, float w, float h, Color32 color)
-            {
-                var part = NewRect(label, root);
-                Region(part, x / 222f, y / 84f, w / 222f, h / 84f);
-                AddImage(part, color, circleSprite, true).raycastTarget = false;
-                return part;
-            }
-            Layer("Gold", 2, 2, 218, 78, new Color32(255, 181, 14, 255));
-            Layer("Bevel", 5, 3, 212, 72, new Color32(255, 236, 102, 255));
-            Layer("Inset", 9, 9, 204, 65, new Color32(117, 54, 16, 255));
-            Layer("Track", 12, 14, 198, 57, new Color32(167, 81, 29, 255));
-            var fill = NewRect("Level", root);
-            AddImage(fill, Color.white, levelSprite, true).raycastTarget = false;
-            var travel = NewRect("Travel", root);
-            Region(travel, 41f / 222f, 12f / 84f, 140f / 222f, 58f / 84f);
-            var thumb = NewRect("Thumb", travel);
-            Stretch(thumb);
-            var fit = thumb.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
-            fit.aspectRatio = 1;
-            IvoryCap(thumb);
-            var slider = root.gameObject.AddComponent<Slider>();
-            slider.navigation = new Navigation { mode = Navigation.Mode.None };
-            slider.transition = Selectable.Transition.None;
-            slider.handleRect = thumb;
-            slider.value = initial;
-            void FitFill(float value)
-            {
-                Region(fill, 12f / 222f, 12f / 84f, (58f + 140f * value) / 222f, 58f / 84f);
-            }
-            slider.onValueChanged.AddListener(FitFill);
-            FitFill(initial);
+            var off = NewRect(name + "Off", settingsArt);
+            Region(off, 387f / 720f, (centerY - 30f) / 1280f, 128f / 720f, 60f / 1280f);
+            AddImage(off, new Color32(100, 45, 20, 255), circleSprite, true).raycastTarget = false;
+            var track = NewRect("OffTrack", off);
+            SetAnchors(track, new Vector2(0.012f, 0.045f), new Vector2(0.988f, 0.92f));
+            AddImage(track, new Color32(185, 89, 44, 255), circleSprite, true).raycastTarget = false;
+            var knob = NewRect("Knob", off);
+            SetAnchors(knob, new Vector2(0.015f, 0.02f), new Vector2(0.465f, 0.98f));
+            IvoryCap(knob);
+            off.gameObject.SetActive(false);
+            HitArea(settingsArt, name, 0.217f, (centerY - 58f) / 1280f, 0.565f, 0.091f,
+                () => off.gameObject.SetActive(!off.gameObject.activeSelf));
         }
 
         void UpdateTitle()
@@ -815,7 +877,10 @@ namespace Honk
             titleFade.blocksRaycasts = game.State == GameState.Ready;
             titleFade.alpha = 1f - Mathf.SmoothStep(0, 1, (t - 0.87f) / (GameManager.IntroDuration - 0.87f));
             float voice = t - GameManager.HonkAt;
-            restingFace.enabled = voice < 0;
+            titleGoose.enabled = voice >= 0;
+            // Ease out with a small overshoot.
+            float rise = Mathf.Clamp01(voice / 0.18f) - 1f;
+            titleGoose.rectTransform.localScale = Vector3.one * (1f + 2.7f * rise * rise * rise + 1.7f * rise * rise);
             float height = titleArt.rectTransform.rect.height;
             for (int i = 0; i < echoes.Length; i++)
             {
@@ -836,6 +901,10 @@ namespace Honk
             UpdateRunFeedback();
             if (!impact.gameObject.activeSelf) gooseBadge.localScale = Vector3.one;
             UpdateSprint();
+            UpdateChase();
+            UpdateTaunt();
+            UpdateMishap();
+            UpdateGooseReaction();
             if (shout.gameObject.activeSelf)
             {
                 float t = Time.time - shoutStart;
@@ -844,16 +913,9 @@ namespace Honk
                 shout.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(45f * t) * 3f);
                 shout.localScale = Vector3.one * (1f + 0.09f * Mathf.Sin(t * 32f));
                 shoutFade.alpha = Mathf.Clamp01((1.05f - t) / 0.22f);
-                float recoil = Mathf.Clamp01((t - 0.09f) / 0.18f);
-                float shake = Mathf.Sin(62f * t) * (1f - Mathf.Clamp01(t));
-                surprise.anchoredPosition = new Vector2(390f * (1f - recoil) * (1f - recoil), 14f * shake);
-                surprise.localRotation = Quaternion.Euler(0, 0, -8f + shake * 13f);
-                surprise.localScale = Vector3.one * (1f + 0.21f * Mathf.Sin(recoil * Mathf.PI) + 0.05f * shake);
-                surpriseFade.alpha = shoutFade.alpha;
                 if (t >= 1.05f)
                 {
                     shout.gameObject.SetActive(false);
-                    surprise.gameObject.SetActive(false);
                 }
             }
             if (!impact.gameObject.activeSelf) return;
@@ -885,20 +947,25 @@ namespace Honk
             arrows.localScale = Vector3.one * (1f + (1f - burst) * 0.7f + 0.12f * Mathf.Sin(beat * Mathf.PI * 2f));
         }
 
-        void ApplySafeArea()
+        // The title art is 9:16, so the chase camera and HUD use the same centred frame.
+        void ApplyLayout()
         {
             appliedSafeArea = Screen.safeArea;
+            appliedScreen = new Vector2Int(Screen.width, Screen.height);
             if (Screen.width <= 0 || Screen.height <= 0) return;
-            Vector2 min = appliedSafeArea.position;
-            Vector2 max = appliedSafeArea.position + appliedSafeArea.size;
-            min.x /= Screen.width;
-            min.y /= Screen.height;
-            max.x /= Screen.width;
-            max.y /= Screen.height;
-            safeArea.anchorMin = min;
-            safeArea.anchorMax = max;
-            safeArea.offsetMin = Vector2.zero;
-            safeArea.offsetMax = Vector2.zero;
+            var screen = new Vector2(Screen.width, Screen.height);
+            float aspect = screen.x / screen.y;
+            var size = aspect > FrameAspect ? new Vector2(FrameAspect / aspect, 1f) : new Vector2(1f, aspect / FrameAspect);
+            var frame = new Rect((Vector2.one - size) * 0.5f, size);
+            if (!chaseCamera) chaseCamera = Camera.main;
+            if (chaseCamera) chaseCamera.rect = frame;
+            SetAnchors(damageEdge.rectTransform, frame.min, frame.max);
+            SetAnchors(bars[0], Vector2.zero, new Vector2(frame.xMin, 1f));
+            SetAnchors(bars[1], new Vector2(frame.xMax, 0f), Vector2.one);
+            SetAnchors(bars[2], Vector2.zero, new Vector2(1f, frame.yMin));
+            SetAnchors(bars[3], new Vector2(0f, frame.yMax), Vector2.one);
+            SetAnchors(safeArea, Vector2.Max(appliedSafeArea.min / screen, frame.min),
+                Vector2.Min(appliedSafeArea.max / screen, frame.max));
         }
 
         static void EnsureEventSystem()
@@ -974,7 +1041,7 @@ namespace Honk
         }
 
         /// <summary>둥근 모서리 사각형 스프라이트(9-slice). radius가 size/2이면 원.</summary>
-        static Sprite MakeRoundSprite(int size, int radius, bool glossy = false)
+        static Sprite MakeRoundSprite(int size, int radius)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             tex.wrapMode = TextureWrapMode.Clamp;
@@ -990,15 +1057,7 @@ namespace Honk
                     float cy = Mathf.Clamp(py, radius, size - radius);
                     float dist = Vector2.Distance(new Vector2(px, py), new Vector2(cx, cy));
                     float a = Mathf.Clamp01(radius - dist + 0.5f);
-                    Color pixel = Color.white;
-                    if (glossy)
-                    {
-                        float t = py / size;
-                        pixel = Color.Lerp(new Color32(52, 151, 0, 255), new Color32(202, 255, 12, 255), t);
-                        pixel = Color.Lerp(pixel, Color.white, 0.48f * Mathf.Clamp01(1f - 18f * Mathf.Abs(t - 0.86f)));
-                    }
-                    pixel.a = a;
-                    pixels[y * size + x] = pixel;
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, a);
                 }
             }
             tex.SetPixels32(pixels);

@@ -28,6 +28,7 @@ namespace Honk
 
         public event Action OnShout;
         public event Action<ItemType> OnHit;
+        public event Action OnMiss;
         Mesh castNet;
         Material cord, rim;
 
@@ -226,6 +227,7 @@ namespace Honk
             if (type == ItemType.Net && goose.Lane != lane)
             {
                 game.Notify("빗나갔다! 같은 레인에서 던져라");
+                OnMiss?.Invoke();
                 return;
             }
 

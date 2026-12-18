@@ -174,19 +174,7 @@ namespace Honk.EditorTools
         static Transform BuildGooseVisual(Transform root, Palette m, out GameObject netVisual, out Transform stunVisual)
         {
             var v = NewChild("Visual", root);
-            Prim(PrimitiveType.Sphere, "Body", v, new Vector3(0f, 0.75f, 0f), new Vector3(0.9f, 0.75f, 1.25f), m.White);
-            Prim(PrimitiveType.Sphere, "Tail", v, new Vector3(0f, 0.95f, -0.6f), new Vector3(0.45f, 0.35f, 0.4f), m.White);
-            Prim(PrimitiveType.Sphere, "WingL", v, new Vector3(-0.45f, 0.85f, -0.05f), new Vector3(0.15f, 0.45f, 0.8f), m.WhiteShade);
-            Prim(PrimitiveType.Sphere, "WingR", v, new Vector3(0.45f, 0.85f, -0.05f), new Vector3(0.15f, 0.45f, 0.8f), m.WhiteShade);
-            Prim(PrimitiveType.Capsule, "Neck", v, new Vector3(0f, 1.35f, 0.45f), new Vector3(0.24f, 0.42f, 0.24f), m.White);
-            Prim(PrimitiveType.Sphere, "Head", v, new Vector3(0f, 1.78f, 0.55f), new Vector3(0.42f, 0.4f, 0.48f), m.White);
-            Prim(PrimitiveType.Cube, "Beak", v, new Vector3(0f, 1.74f, 0.85f), new Vector3(0.16f, 0.12f, 0.32f), m.Orange);
-            Prim(PrimitiveType.Cube, "Ribbon", v, new Vector3(0f, 1.45f, 0.5f), new Vector3(0.32f, 0.1f, 0.32f), m.Red);
-            Prim(PrimitiveType.Cylinder, "LegL", v, new Vector3(-0.2f, 0.2f, 0f), new Vector3(0.08f, 0.2f, 0.08f), m.Orange);
-            Prim(PrimitiveType.Cylinder, "LegR", v, new Vector3(0.2f, 0.2f, 0f), new Vector3(0.08f, 0.2f, 0.08f), m.Orange);
-            Prim(PrimitiveType.Cube, "FootL", v, new Vector3(-0.2f, 0.03f, 0.08f), new Vector3(0.25f, 0.05f, 0.3f), m.Orange);
-            Prim(PrimitiveType.Cube, "FootR", v, new Vector3(0.2f, 0.03f, 0.08f), new Vector3(0.25f, 0.05f, 0.3f), m.Orange);
-
+            // 거위 몸은 실행 시 GooseModel이 Resources/Goose 모델로 붙인다.
             // 투망에 걸렸을 때 덮이는 그물
             var net = NewChild("NetVisual", v);
             for (int i = -2; i <= 2; i++)

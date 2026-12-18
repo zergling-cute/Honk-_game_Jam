@@ -20,6 +20,7 @@ namespace Honk
         public bool IsStumbling => Time.time < stumbleUntil;
 
         public event System.Action<float> OnDamage;
+        public event System.Action<Obstacle> OnTripped;
         float xVelocity;
         float jumpT = -1f;
         float stumbleUntil;
@@ -145,6 +146,7 @@ namespace Honk
             if (obstacle.kind == ObstacleKind.Slow)
             {
                 OnDamage?.Invoke(0.55f);
+                OnTripped?.Invoke(obstacle);
                 slowUntil = Time.time + config.slowZoneTime;
                 return;
             }
@@ -152,6 +154,7 @@ namespace Honk
             obstacle.Knock();
             HitCount++;
             OnDamage?.Invoke(1f);
+            OnTripped?.Invoke(obstacle);
             stumbleUntil = Time.time + config.stumbleTime;
             jumpT = -1f;
             game.Notify("쿵! 넘어졌다");

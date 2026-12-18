@@ -41,41 +41,11 @@ namespace Honk
         float xVelocity;
         float hopT = -1f;
         const float CartJumpRange = 3.8f;
-        Transform leftWing, rightWing;
-        Vector3 foldedLeft, foldedRight, foldedScale;
-        Quaternion leftRest, rightRest;
+        GooseModel model;
 
         void Awake()
         {
-            if (!visual) return;
-            leftWing = visual.Find("WingL");
-            rightWing = visual.Find("WingR");
-            if (!leftWing || !rightWing) return;
-            foldedLeft = leftWing.localPosition;
-            foldedRight = rightWing.localPosition;
-            foldedScale = leftWing.localScale;
-            leftRest = leftWing.localRotation;
-            rightRest = rightWing.localRotation;
-        }
-
-        void FlapOverCart(float progress)
-        {
-            if (!leftWing || !rightWing) return;
-            // Three mirrored beats, driven by distance so the wings pause with the jump.
-            float open = Mathf.SmoothStep(0f, 1f, Mathf.Min(progress, 1f - progress) * 6f);
-            float lift = 12f - 48f * Mathf.Cos(progress * 6f * Mathf.PI);
-            float angle = (90f - lift) * open;
-            var swing = Quaternion.AngleAxis(angle, Vector3.forward);
-            var reverse = Quaternion.AngleAxis(-angle, Vector3.forward);
-            Vector3 halfSpan = Vector3.up * (0.59f * open);
-            Vector3 shoulder = new Vector3(0.1f * open, 0.1f * open, 0f);
-            leftWing.localPosition = foldedLeft + shoulder + swing * halfSpan;
-            shoulder.x = -shoulder.x;
-            rightWing.localPosition = foldedRight + shoulder + reverse * halfSpan;
-            leftWing.localRotation = swing * leftRest;
-            rightWing.localRotation = reverse * rightRest;
-            leftWing.localScale = rightWing.localScale =
-                Vector3.Lerp(foldedScale, new Vector3(0.17f, 1.47f, 0.86f), open);
+            if (visual) model = GooseModel.Attach(visual);
         }
 
         public void ResetGoose()
@@ -111,7 +81,7 @@ namespace Honk
                 p.y = Mathf.Max(p.y, config.cartJumpHeight * (1f - offset * offset));
                 wingProgress = (offset + 1f) * 0.5f;
             }
-            FlapOverCart(wingProgress);
+            if (model) model.Flap(wingProgress);
             transform.position = p;
         }
 
@@ -226,6 +196,13 @@ namespace Honk
                 bool stunned = IsStunned;
                 if (stunVisual.gameObject.activeSelf != stunned) stunVisual.gameObject.SetActive(stunned);
                 if (stunned) stunVisual.Rotate(0f, 360f * dt, 0f, Space.Self);
+            }
+
+            if (model)
+            {
+                // Still on the title and result screens; faster while sprinting, slower in the net.
+                float rate = IsSprinting ? 2.2f : IsSlowed ? 0.8f : 1.4f;
+                model.SetRunSpeed(CurrentSpeed > 0f ? rate : 0f);
             }
 
             if (!visual) return;
