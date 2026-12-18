@@ -3,7 +3,7 @@
 ## 보관 자료
 
 - [Probe.cs.txt](verification/Probe.cs.txt): Codex가 작성하고 Claude가 지금 기능에 맞춰 넓힌 플레이 모드 검증 코드. Unity가 컴파일하지 않도록 `.txt`로 보관했다.
-- [play-latest-results.txt](verification/play-latest-results.txt): 아이템·게이지 새 그림을 적용한 코드의 마지막 실행에서 `TEST` 줄만 추출한 결과. PASS 108, FAIL 0. [play25-results.txt](verification/play25-results.txt)는 개편 전 기록(PASS 60)이다.
+- [play-latest-results.txt](verification/play-latest-results.txt): 설정창·질주 게이지·시작 버튼까지 반영한 코드의 마지막 실행에서 `TEST` 줄만 추출한 결과. PASS 123, FAIL 0. [play25-results.txt](verification/play25-results.txt)는 개편 전 기록(PASS 60)이다.
 - 캡처 PNG와 임시 복사본은 세션 임시 폴더에만 있어 언제든 지워질 수 있다.
 
 ## 다시 실행하는 방법
@@ -24,7 +24,7 @@
 
 ## 확인한 범위
 
-- 인트로(거위 등장), 아무 키 시작, 시작 입력 소모, 일시정지, 3·2·1 재개, 홈, 종료
+- 인트로(거위 등장), 시작 버튼으로만 시작(아무 키·빈 화면 무시), 일시정지, 3·2·1 재개, 홈, 종료
 - 설정 토글 3개, 메인·일시정지 값 공유
 - 아이템 즉시 사용, 공통 잠금, 투망 빗나감·명중, 확성기, 옥수수
 - 상황별 이모티콘, 추격 게이지 간격·흔들림·바람선, 9:16 카메라와 HUD 위치(가로 640×480)

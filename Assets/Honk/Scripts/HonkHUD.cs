@@ -58,9 +58,10 @@ namespace Honk
         RawImage titleArt, titleGoose;
         CanvasGroup loadingFade;
         RectTransform catchArrow;
+        RectTransform sprintBar, sprintFill;
         float catchArrowShown;
         RectTransform loadingStage, loadingFill, loadingFarmer, loadingGoose;
-        RectTransform settingsArt;
+        RectTransform settingsArt, settingsContent;
         readonly RectTransform[] echoes = new RectTransform[3];
         GameObject resultPanel;
         Image outcome;
@@ -159,6 +160,8 @@ namespace Honk
             impact.gameObject.SetActive(false);
             gooseBadge.localScale = Vector3.one;
             startPanel.SetActive(state == GameState.Ready || state == GameState.Intro);
+            // 전에 누른 버튼이 선택된 채 남으면 Enter·Space가 그 버튼을 누른다.
+            if (state == GameState.Ready && EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
             if (startPanel.activeSelf) UpdateTitle();
             bool caught = state == GameState.Caught;
             resultPanel.SetActive(caught || state == GameState.Escaped);
@@ -279,6 +282,57 @@ namespace Honk
             return Sprite.Create(tex, new Rect(0, 0, Size, Size), Vector2.one * 0.5f, 100f, 0, SpriteMeshType.FullRect);
         }
 
+        void BuildSprintBar()
+        {
+            sprintBar = NewRect("SprintBar", safeArea);
+            // 얇은 막대라 모서리만 살짝 둥근 스프라이트를 쓴다. 큰 반지름은 끝이 뾰족해진다.
+            var blunt = MakeRoundSprite(16, 5);
+            AddImage(sprintBar, new Color32(43, 29, 38, 150), blunt, true).raycastTarget = false;
+            var track = NewRect("Track", sprintBar);
+            Stretch(track);
+            track.offsetMin = Vector2.one * 3f;
+            track.offsetMax = Vector2.one * -3f;
+            sprintFill = NewRect("Fill", track);
+            Stretch(sprintFill);
+            AddImage(sprintFill, Orange, blunt, true).raycastTarget = false;
+            sprintBar.gameObject.SetActive(false);
+        }
+
+        // 월드 좌표를 SafeArea 앵커로 바꾼다. 카메라 화면 비율 → 전체 화면 비율 → SafeArea 안.
+        Vector2 AnchorOf(Vector3 world)
+        {
+            var view = Camera.main.rect;
+            var point = (Vector2)Camera.main.WorldToViewportPoint(world);
+            var screen = view.position + Vector2.Scale(point, view.size);
+            var span = safeArea.anchorMax - safeArea.anchorMin;
+            return new Vector2((screen.x - safeArea.anchorMin.x) / span.x, (screen.y - safeArea.anchorMin.y) / span.y);
+        }
+
+        // 거위 머리 위 질주 게이지. 가로 길이는 거위가 있는 자리의 차선 폭보다 좁다.
+        void UpdateSprintBar()
+        {
+            bool show = game.State == GameState.Playing && Camera.main;
+            sprintBar.gameObject.SetActive(show);
+            if (!show) return;
+            var head = game.goose.transform.position + Vector3.up * 2.75f;
+            var half = Vector3.right * (config.laneWidth * 0.45f);
+            var left = AnchorOf(head - half);
+            var right = AnchorOf(head + half);
+            sprintBar.anchorMin = new Vector2(left.x, left.y);
+            sprintBar.anchorMax = new Vector2(right.x, left.y);
+            sprintBar.pivot = new Vector2(0.5f, 0.5f);
+            sprintBar.anchoredPosition = Vector2.zero;
+            sprintBar.sizeDelta = new Vector2(0f, 16f);
+            float gauge = game.goose.SprintGauge;
+            sprintFill.anchorMax = new Vector2(Mathf.Clamp01(gauge), 1f);
+            sprintFill.gameObject.SetActive(gauge > 0.02f);
+            // 거의 다 차면 깜빡여 곧 질주한다는 것을 알리고, 질주 중에는 빨갛게 줄어든다.
+            var color = game.goose.IsSprinting ? Red :
+                gauge > 0.75f && Mathf.Repeat(Time.time * 6f, 1f) > 0.5f ? Cream : Orange;
+            color.a = 0.85f;
+            sprintFill.GetComponent<Image>().color = color;
+        }
+
         void BuildCatchArrow()
         {
             catchArrow = NewRect("CatchArrow", safeArea);
@@ -296,14 +350,8 @@ namespace Honk
             catchArrow.gameObject.SetActive(catchArrowShown > 0f && Camera.main);
             if (!catchArrow.gameObject.activeSelf) return;
             float bounce = Mathf.Abs(Mathf.Sin(Time.time * 6f));
-            var head = game.goose.transform.position + Vector3.up * (2.5f + 0.35f * bounce);
-            // 카메라 화면 비율 → 전체 화면 비율 → SafeArea 안의 앵커. 해상도나 노치가 달라도 거위를 따라간다.
-            var view = Camera.main.rect;
-            var point = (Vector2)Camera.main.WorldToViewportPoint(head);
-            var screen = view.position + Vector2.Scale(point, view.size);
-            var span = safeArea.anchorMax - safeArea.anchorMin;
-            var anchor = new Vector2((screen.x - safeArea.anchorMin.x) / span.x, (screen.y - safeArea.anchorMin.y) / span.y);
-            catchArrow.anchorMin = catchArrow.anchorMax = anchor;
+            var head = game.goose.transform.position + Vector3.up * (3.2f + 0.35f * bounce);
+            catchArrow.anchorMin = catchArrow.anchorMax = AnchorOf(head);
             catchArrow.anchoredPosition = Vector2.zero;
             float pop = Mathf.SmoothStep(0f, 1f, catchArrowShown);
             // 바닥에 닿는 순간 살짝 눌린다.
@@ -353,12 +401,13 @@ namespace Honk
             var farmerFace = Sticker("gauge_farmer");
             var gooseFace = Sticker("gauge_goose");
             var farmer = farmerBadge = Icon(bar, farmerFace, 0.5f, 195f).rectTransform;
-            var goose = Icon(bar, gooseFace, 0.5f, 200f).rectTransform;
+            var goose = Icon(bar, gooseFace, 0.5f, 155f).rectTransform;
             farmer.name = "FarmerFace";
             goose.name = "GooseFace";
             gooseBadge = goose;
             BuildSprint();
             BuildFeedback();
+            BuildSprintBar();
             BuildCatchArrow();
             farmer.anchorMin = farmer.anchorMax = goose.anchorMin = goose.anchorMax = new Vector2(0f, 0.5f);
 
@@ -482,7 +531,7 @@ namespace Honk
             menu = panel.gameObject;
             var backdrop = NewRect("Backdrop", panel);
             Stretch(backdrop);
-            var shade = AddImage(backdrop, new Color(0.05f, 0.07f, 0.12f, 0.78f), null, false);
+            var shade = AddImage(backdrop, new Color(0.05f, 0.07f, 0.12f, 0.6f), null, false);
             var dismiss = backdrop.gameObject.AddComponent<Button>();
             dismiss.targetGraphic = shade;
             dismiss.transition = Selectable.Transition.None;
@@ -520,6 +569,12 @@ namespace Honk
         {
             pauseButton.SetActive(game.IsPlaying);
             menu.SetActive(game.MenuOpen || game.TitleSettingsOpen);
+            // 메인 설정만 메인 화면 그림을 깔고, 인게임에서는 멈춘 게임이 어둡게 비쳐 보이게 한다.
+            settingsArt.GetComponent<RawImage>().enabled = !game.MenuOpen;
+            // 인게임은 창(y 424)부터 버튼 아래(y 1102)까지가 화면 위아래 여백이 같도록 올린다. (720x1280 기준)
+            float lift = game.MenuOpen ? (424f + 1102f - 1280f) * 0.5f / 1280f : 0f;
+            settingsContent.anchorMin = new Vector2(0f, lift);
+            settingsContent.anchorMax = new Vector2(1f, 1f + lift);
             pauseActions.SetActive(game.MenuOpen);
             countdown.enabled = game.Countdown > 0f;
             if (countdown.enabled)
@@ -871,11 +926,7 @@ namespace Honk
             Stretch(start);
             startPanel = start.gameObject;
             titleFade = startPanel.AddComponent<CanvasGroup>();
-            var background = AddImage(start, new Color32(30, 49, 63, 255), null, false);
-            var tap = startPanel.AddComponent<Button>();
-            tap.targetGraphic = background;
-            tap.transition = Selectable.Transition.None;
-            tap.onClick.AddListener(game.BeginIntro);
+            AddImage(start, new Color32(30, 49, 63, 255), null, false);
             titleArt = Picture("MainArt", start, "TitleBackground", 9f / 16f, 1f);
             var art = titleArt.rectTransform;
             // The logo waits without the goose; it pops up behind the sign on the honk.
@@ -890,14 +941,15 @@ namespace Honk
                 line.anchorMin = line.anchorMax = new Vector2(0.375f, 0.9f);
                 AddImage(line, new Color32(255, 198, 20, 255), roundSprite, true).raycastTarget = false;
             }
-            TitleButton(art, "Play", "Start", 0.228f, 0.718f, 0.535f, 0.131f, 0.56f, game.BeginIntro);
-            TitleButton(art, "Settings", "Settings", 0.293f, 0.866f, 0.19f, 0.096f, 0.54f, game.ToggleTitleSettings);
-            TitleButton(art, "ExitGame", "Exit", 0.517f, 0.866f, 0.19f, 0.096f, 0.54f, Quit);
+            // 시작 버튼의 좌우 끝은 아래 설정 버튼 왼쪽, 나가기 버튼 오른쪽과 같다.
+            TitleButton(art, "Play", "Start", "StartIcon", 0.293f, 0.747f, 0.414f, 0.1014f, 0.56f, game.BeginIntro);
+            TitleButton(art, "Settings", "Settings", "SettingsIcon", 0.293f, 0.866f, 0.19f, 0.096f, 0.54f, game.ToggleTitleSettings);
+            TitleButton(art, "ExitGame", "Exit", "ExitIcon", 0.517f, 0.866f, 0.19f, 0.096f, 0.54f, Quit);
             BuildLoading(start);
         }
 
-        // 버튼 판(이름Base) 위에 아이콘(이름Icon)을 얹는다. iconHeight는 버튼 높이에 대한 비율.
-        static void TitleButton(RectTransform parent, string name, string asset, float x, float y, float w, float h,
+        // 버튼 판(asset + "Base") 위에 아이콘을 얹는다. iconHeight는 버튼 높이에 대한 비율.
+        static void TitleButton(RectTransform parent, string name, string asset, string icon, float x, float y, float w, float h,
             float iconHeight, UnityEngine.Events.UnityAction click)
         {
             var plate = Layer(name, parent, asset + "Base");
@@ -910,7 +962,7 @@ namespace Honk
             colors.pressedColor = new Color(0.75f, 0.7f, 0.65f, 1f);
             button.colors = colors;
             button.onClick.AddListener(click);
-            FitIcon(plate.rectTransform, asset + "Icon", iconHeight);
+            FitIcon(plate.rectTransform, icon, iconHeight);
         }
 
         static void FitIcon(RectTransform parent, string asset, float height)
@@ -993,60 +1045,71 @@ namespace Honk
             Region(frame, 0.15f, 0.35f, 0.70f, 0.42f);
             AddImage(frame, Color.clear, null, false);
             HitArea(settingsArt, "CloseSettings", 0.71f, 0.33f, 0.13f, 0.074f, CloseSettings);
-            // The artwork shows all three switches on; an overlay draws the off position.
+            BuildSettingsPanel();
+            // 일시정지에서만 보이는 홈·계속하기·나가기. 메인 화면의 나무 버튼 판과 아이콘을 쓴다.
+            var row = NewRect("PauseActions", settingsArt);
+            Stretch(row);
+            pauseActions = row.gameObject;
+            TitleButton(row, "Home", "Settings", "HomeIcon", 128f / 720f, 982f / 1280f, 136f / 720f, 120f / 1280f, 0.54f, game.ResetRun);
+            TitleButton(row, "Resume", "Settings", "StartIcon", 292f / 720f, 982f / 1280f, 136f / 720f, 120f / 1280f, 0.52f, game.ToggleMenu);
+            TitleButton(row, "Quit", "Exit", "ExitIcon", 456f / 720f, 982f / 1280f, 136f / 720f, 120f / 1280f, 0.54f, Quit);
+            pauseActions.SetActive(false);
+            // 배경은 두고 창과 버튼만 옮길 수 있게 한데 묶는다.
+            settingsContent = NewRect("SettingsContent", settingsArt);
+            Stretch(settingsContent);
+            for (int i = settingsArt.childCount - 2; i >= 0; i--)
+            {
+                var child = settingsArt.GetChild(i);
+                child.SetParent(settingsContent, false);
+                child.SetAsFirstSibling();
+            }
+        }
+
+        // 설정창 부품(Resources/Title/Set). 좌표는 720x1280 화면의 왼쪽 위 기준이다.
+        static RawImage Piece(RectTransform parent, string name, string asset, float x, float y, float width, float height)
+        {
+            var image = Layer(name, parent, "Set/" + asset);
+            Region(image.rectTransform, x / 720f, y / 1280f, width / 720f, height / 1280f);
+            return image;
+        }
+
+        void BuildSettingsPanel()
+        {
+            Piece(settingsArt, "PanelInner", "PanelInner", 134, 472, 450, 480);
+            Piece(settingsArt, "PanelRim", "PanelRim", 111, 450, 496, 525);
+            Piece(settingsArt, "Header", "Header", 241, 424, 234, 101);
+            Piece(settingsArt, "Gear", "Gear", 319, 436, 78, 78);
+            Piece(settingsArt, "CloseInner", "CloseInner", 522, 436, 68, 68);
+            Piece(settingsArt, "CloseRim", "CloseRim", 514, 428, 84, 84);
+            Piece(settingsArt, "CloseX", "CloseX", 536, 450, 40, 40);
+            // Values are local to the menu. Audio and device vibration are intentionally unchanged.
             BuildToggle("Sound", 599f);
             BuildToggle("Music", 724f);
             BuildToggle("Vibration", 849f);
-            // Reuse the button strip without repeating the gear at the top of the pause artwork.
-            var strip = NewRect("PauseActions", settingsArt);
-            pauseActions = strip.gameObject;
-            Region(strip, 0.10f, 0.778f, 0.80f, 0.204f);
-            AddImage(strip, new Color32(110, 48, 9, 255), roundSprite, true).raycastTarget = false;
-            var inset = NewRect("ActionPanel", strip);
-            Region(inset, 0.008f, 0.014f, 0.984f, 0.962f);
-            AddImage(inset, Color.white, roundSprite, true).raycastTarget = false;
-            inset.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            var row = NewRect("ActionArt", inset);
-            Stretch(row);
-            var art = row.gameObject.AddComponent<RawImage>();
-            art.texture = Resources.Load<Texture2D>("Title/Pause");
-            art.uvRect = new Rect(0.042f, 0.088f, 0.916f, 0.612f);
-            art.raycastTarget = false;
-            HitArea(strip, "Home", 0.035f, 0.07f, 0.3f, 0.76f, game.ResetRun);
-            HitArea(strip, "Resume", 0.35f, 0.07f, 0.3f, 0.76f, game.ToggleMenu);
-            HitArea(strip, "Quit", 0.665f, 0.07f, 0.3f, 0.76f, Quit);
-            pauseActions.SetActive(false);
         }
 
-        void IvoryCap(RectTransform knob)
-        {
-            AddImage(knob, Color.white, circleSprite, false).raycastTarget = false;
-            knob.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            var cap = NewRect("Ivory", knob);
-            Stretch(cap);
-            var art = cap.gameObject.AddComponent<RawImage>();
-            art.texture = settingsArt.GetComponent<RawImage>().texture;
-            art.uvRect = new Rect(456f / 720f, 1f - 877f / 1280f, 57f / 720f, 57f / 1280f);
-            art.raycastTarget = false;
-        }
-
-        // Values are local to the menu. Audio and device vibration are intentionally unchanged.
         void BuildToggle(string name, float centerY)
         {
+            Piece(settingsArt, name + "Row", "Row", 160, centerY - 58f, 398, 116);
+            var icon = Piece(settingsArt, name + "Icon", name, 200, centerY - 40f, 112, 80);
+            // 그림마다 가로세로 비율이 달라 자리 안에서 비율을 지킨다.
+            var fit = icon.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
+            fit.aspectRatio = (float)icon.texture.width / icon.texture.height;
+
+            // 켜짐 그림 위에 꺼짐 그림을 덮는다.
+            Piece(settingsArt, name + "On", "ToggleOn", 387, centerY - 29f, 130, 58);
+            Piece(settingsArt, name + "Rim", "ToggleRim", 379, centerY - 37f, 146, 74);
+            Piece(settingsArt, name + "Knob", "Knob", 457, centerY - 29f, 60, 60);
             var off = NewRect(name + "Off", settingsArt);
-            Region(off, 387f / 720f, (centerY - 30f) / 1280f, 128f / 720f, 60f / 1280f);
-            AddImage(off, new Color32(100, 45, 20, 255), circleSprite, true).raycastTarget = false;
-            var track = NewRect("OffTrack", off);
-            SetAnchors(track, new Vector2(0.012f, 0.045f), new Vector2(0.988f, 0.92f));
-            AddImage(track, new Color32(185, 89, 44, 255), circleSprite, true).raycastTarget = false;
-            var knob = NewRect("Knob", off);
-            SetAnchors(knob, new Vector2(0.015f, 0.02f), new Vector2(0.465f, 0.98f));
-            IvoryCap(knob);
+            Stretch(off);
+            Piece(off, "Track", "ToggleOff", 387, centerY - 29f, 130, 58);
+            Piece(off, "Rim", "ToggleRim", 379, centerY - 37f, 146, 74);
+            Piece(off, "Knob", "Knob", 387, centerY - 29f, 60, 60);
             off.gameObject.SetActive(false);
             HitArea(settingsArt, name, 0.217f, (centerY - 58f) / 1280f, 0.565f, 0.091f,
                 () => off.gameObject.SetActive(!off.gameObject.activeSelf));
         }
-
         void UpdateTitle()
         {
             titleArt.gameObject.SetActive(!game.TitleSettingsOpen);
@@ -1083,6 +1146,7 @@ namespace Honk
             UpdateTaunt();
             UpdateMishap();
             UpdateGooseReaction();
+            UpdateSprintBar();
             UpdateCatchArrow();
             if (shout.gameObject.activeSelf)
             {

@@ -23,10 +23,12 @@ namespace Honk
         public bool IsStunned => Time.time < stunUntil;
         public bool IsEating => Time.time < eatUntil;
 
-        float nextSprintCheck;
+        float sprintCharge;
         float sprintEnd;
         public bool IsSprinting => game.State == GameState.Playing && game.Elapsed < sprintEnd;
         public float SprintProgress => 1f - Mathf.Clamp01((sprintEnd - game.Elapsed) / config.sprintDuration);
+        /// <summary>머리 위 게이지. 차오르다가 1이 되면 질주하고, 질주하는 동안 다시 비워진다.</summary>
+        public float SprintGauge => IsSprinting ? 1f - SprintProgress : sprintCharge;
 
         float lastHitTime;
         public bool BreakingAway => game.Elapsed - lastHitTime >= config.breakawayDelay &&
@@ -51,7 +53,7 @@ namespace Honk
         public void ResetGoose()
         {
             lastHitTime = sprintEnd = 0f;
-            nextSprintCheck = config.sprintInterval;
+            sprintCharge = 0f;
             Lane = HonkLanes.Center;
             slowUntil = stunUntil = eatUntil = lureUntil = 0f;
             hopT = -1f;
@@ -109,17 +111,18 @@ namespace Honk
         {
             lastHitTime = game.Elapsed;
             sprintEnd = 0f;
-            nextSprintCheck = game.Elapsed + config.sprintInterval;
+            sprintCharge = 0f;
         }
 
-        void CheckSprint()
+        // 방해를 받는 동안에는 차지 않는다. 아이템을 맞히면 처음부터 다시 찬다.
+        void ChargeSprint(float dt)
         {
-            if (game.Elapsed < nextSprintCheck || IsStunned || IsSlowed || IsEating ||
+            if (config.sprintChance <= 0f || IsSprinting || IsStunned || IsSlowed || IsEating ||
                 Time.time < lureUntil || game.items.Locked) return;
-            nextSprintCheck = game.Elapsed + config.sprintInterval;
-            if (config.sprintChance <= 0f || (config.sprintChance < 1f && Random.value >= config.sprintChance)) return;
+            sprintCharge += dt / config.sprintInterval;
+            if (sprintCharge < 1f) return;
+            sprintCharge = 0f;
             sprintEnd = game.Elapsed + config.sprintDuration;
-            nextSprintCheck = sprintEnd + config.sprintInterval;
         }
 
         void Update()
@@ -130,7 +133,7 @@ namespace Honk
 
             if (game.IsPlaying)
             {
-                CheckSprint();
+                ChargeSprint(dt);
                 float speed = config.gooseSpeed + config.gooseSpeedRamp * game.Elapsed;
                 if (IsStunned || IsEating) speed = 0f;
                 else if (IsSlowed) speed *= config.netSpeedMultiplier;

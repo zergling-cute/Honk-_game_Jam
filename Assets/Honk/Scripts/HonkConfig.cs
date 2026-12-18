@@ -35,8 +35,10 @@ namespace Honk
         public float breakawayLead = 3f;
 
         [Header("거위 전력 질주")]
-        [Min(0.1f)] public float sprintInterval = 4f;
-        [Range(0f, 1f)] public float sprintChance = 0.4f;
+        [Tooltip("질주 게이지가 비었다가 다 차는 시간(초)")]
+        [Min(0.1f)] public float sprintInterval = 6f;
+        [Tooltip("0이면 전력 질주를 끈다. 0보다 크면 게이지가 다 찰 때마다 질주한다.")]
+        [Range(0f, 1f)] public float sprintChance = 1f;
         [Min(0.1f)] public float sprintDuration = 1.35f;
         [Min(0f)] public float sprintLead = 10f;
 

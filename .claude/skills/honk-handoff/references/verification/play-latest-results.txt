@@ -1,13 +1,20 @@
 TEST ENTER
 TEST START
 TEST PASS goose hidden
+TEST PASS any key does not start
+TEST PASS space does not start
+TEST PASS empty screen is not clickable 
 TEST PASS intro
+TEST PASS start aligned 264.11 264.11 375.89 375.89
+TEST PASS start above small buttons
 TEST PASS honking
 TEST PASS loading shows
-TEST PASS loading fills 260.4078 602.8508
+TEST PASS loading fills 254.9897 597.4752
 TEST KEY True True False False Playing True
-TEST PASS any key Q
-TEST PASS start consumes first key
+TEST PASS start button starts
+TEST PASS digit does not start
+TEST PASS enter after home does not start
+TEST PASS items untouched at start
 TEST PASS no E
 TEST PASS instant key
 TEST PASS instant shout no projectile
@@ -33,6 +40,11 @@ TEST PASS reset on hit
 TEST PASS result buttons
 TEST PASS clear no stars
 TEST PASS sprint settings
+TEST PASS gauge charging 0.5000002
+TEST PASS gauge within lane 18.58301 20.64783
+TEST PASS full gauge sprints
+TEST PASS gauge drains 0.9135802 0.6049386
+TEST PASS hit empties gauge
 TEST PASS grace
 TEST PASS sprint start
 TEST PASS sprint pause
@@ -45,13 +57,13 @@ TEST PASS zero chance
 TEST PASS cart mesh
 TEST PASS goose model
 TEST PASS old goose hidden
-TEST PASS wing beats + fold 114.97
+TEST PASS wing beats + fold 114.5995
 TEST PASS run stays in place 0
-TEST PASS jump 2.899957
-TEST MESH z -0.2808304 -0.2805939 bounds -0.3165436 -0.3165398 root mixamorig:Hips anim (0.00, 0.00, -0.60)
-TEST PASS mesh stays in place 0.0002365112
-TEST VIEW baked z -0.8013763 0.9411392 bounds z -1.13512 1.14114 visual 53.27105 root 53.27105 visualrot (0.00, 0.00, 357.08)
-TEST VIEW baked z -0.6532173 1.084969 bounds z -0.9711189 1.280987 visual 53.75186 root 53.75186 visualrot (0.00, 0.00, 352.85)
+TEST PASS jump 2.898695
+TEST MESH z -0.2538567 -0.2533073 bounds -0.3149948 -0.314991 root mixamorig:Hips anim (0.00, 0.00, -0.60)
+TEST PASS mesh stays in place 0.0005493164
+TEST VIEW baked z -0.6688957 1.06731 bounds z -0.994236 1.265659 visual 53.8699 root 53.8699 visualrot (0.00, 0.00, 5.54)
+TEST VIEW baked z -0.5439987 1.209595 bounds z -0.7841797 1.380234 visual 54.36403 root 54.36403 visualrot (0.00, 0.00, 0.25)
 TEST PASS wing steady while paused 0
 TEST PASS speed 5.75
 TEST PASS speed 22
@@ -71,9 +83,12 @@ TEST PASS all on, no slider
 TEST PASS sound off
 TEST PASS music off
 TEST PASS vibration off
+TEST PASS title settings backdrop
 TEST PASS close
 TEST PASS tap intro
 TEST PASS main to pause
+TEST PASS pause shows game
+TEST PASS pause window centered 112.875 112.875
 TEST PASS pause edits frozen
 TEST PASS pause X countdown
 TEST PASS pause home
@@ -81,9 +96,9 @@ TEST PASS pause to main
 TEST PASS settings retained
 TEST PASS settings block start
 TEST PASS gauge has no inner bar
-TEST PASS both runners surge 44.90269 49.85028
+TEST PASS both runners surge 50.02179 80.32007
 TEST PASS wind while closing
-TEST PASS gap follows distance 142.5927 463.6307
+TEST PASS gap follows distance 160.4591 508.632
 TEST PASS net miss taunts 1
 TEST PASS taunt ends
 TEST PASS megaphone no taunt

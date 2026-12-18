@@ -45,17 +45,15 @@ namespace Honk
             if (!game) return;
 #if ENABLE_INPUT_SYSTEM
             var keyboard = Keyboard.current;
-            bool any = keyboard != null && keyboard.anyKey.wasPressedThisFrame;
             bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
 #else
-            bool any = Input.anyKeyDown && !Input.GetMouseButtonDown(0);
             bool escape = Input.GetKeyDown(KeyCode.Escape);
 #endif
             if (game.State == GameState.Ready)
             {
                 tracking = false;
+                // 시작은 화면의 시작 버튼으로만 한다.
                 if (escape) game.ToggleTitleSettings();
-                else if (any && !game.TitleSettingsOpen) game.BeginIntro();
                 return;
             }
             if (escape) game.ToggleMenu();

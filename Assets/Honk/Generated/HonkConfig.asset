@@ -20,12 +20,12 @@ MonoBehaviour:
   stumbleTime: 0.7
   slowZoneMultiplier: 0.6
   slowZoneTime: 1
-  gooseSpeed: 11.5
-  gooseSpeedRamp: 0.02
-  breakawayDelay: 8
-  breakawayLead: 3
-  sprintInterval: 4
-  sprintChance: 0.4
+  gooseSpeed: 11.8
+  gooseSpeedRamp: 0.03
+  breakawayDelay: 6
+  breakawayLead: 4.5
+  sprintInterval: 6
+  sprintChance: 1
   sprintDuration: 1.35
   sprintLead: 10
   gooseLaneChangeInterval: 1.8
@@ -57,9 +57,9 @@ MonoBehaviour:
   spawnAhead: 130
   despawnBehind: 20
   safeStartLength: 35
-  rowSpacingMin: 9
-  rowSpacingMax: 14
-  obstacleChance: 0.45
+  rowSpacingMin: 7
+  rowSpacingMax: 10
+  obstacleChance: 0.62
   pickupChance: 0.22
   jumpWeight: 0.45
   blockWeight: 0.35
