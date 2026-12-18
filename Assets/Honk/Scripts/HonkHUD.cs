@@ -478,7 +478,7 @@ namespace Honk
             var farmerFace = Sticker("gauge_farmer");
             var gooseFace = Sticker("gauge_goose");
             var farmer = farmerBadge = Icon(bar, farmerFace, 0.5f, 195f).rectTransform;
-            var goose = Icon(bar, gooseFace, 0.5f, 155f).rectTransform;
+            var goose = Icon(bar, gooseFace, 0.5f, 98f).rectTransform; // 농부의 절반 크기
             farmer.name = "FarmerFace";
             goose.name = "GooseFace";
             gooseBadge = goose;

@@ -137,7 +137,7 @@ namespace Honk
         // ---------------------------------------------------------------- 결과 그림과 팝업
 
         RawImage resultPicture;
-        Image resultShade, farmerMark, gooseMark;
+        Image resultShade;
         RectTransform resultPopup;
         GameObject resultCheck, resultCross;
         Text resultTime, resultDistance;
@@ -176,64 +176,68 @@ namespace Honk
 
             var content = PortraitFrame("PopupFrame", result);
             resultPopup = NewRect("Popup", content);
-            Place(resultPopup, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(0f, 40f), new Vector2(800f, 760f));
+            Place(resultPopup, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(0f, 40f), new Vector2(800f, 852f));
+            // 위에서부터 테두리 45, 그 안의 여백과 요소 사이 간격은 모두 38이다.
             var panel = AddImage(resultPopup, Color.white, Resources.Load<Sprite>("Popup/panelFrame"), true);
             panel.pixelsPerUnitMultiplier = 0.7f;
 
-            // 위: 농부 [✓/✗] 거위
+            // 위: 농부 [✓/✗] 거위. 그림의 연기를 뺀 몸 끝이 아래 칸의 좌우 끝(±280)에 닿게 놓는다.
             var top = new Vector2(0.5f, 1f);
             var farmerRect = NewRect("Farmer", resultPopup);
-            Place(farmerRect, top, Vector2.one * 0.5f, new Vector2(-200f, -170f), Vector2.one * 210f);
-            farmerMark = AddImage(farmerRect, Color.white, Sticker("gauge_farmer"), false);
-            farmerMark.preserveAspect = true;
+            Place(farmerRect, top, Vector2.one * 0.5f, new Vector2(-216.7f, -197f), Vector2.one * 200f);
+            AddImage(farmerRect, Color.white, Sticker("gauge_farmer"), false).preserveAspect = true;
             var gooseRect = NewRect("Goose", resultPopup);
-            Place(gooseRect, top, Vector2.one * 0.5f, new Vector2(200f, -170f), Vector2.one * 210f);
-            gooseMark = AddImage(gooseRect, Color.white, Sticker("gauge_goose"), false);
-            gooseMark.preserveAspect = true;
+            Place(gooseRect, top, Vector2.one * 0.5f, new Vector2(192.5f, -197f), Vector2.one * 200f);
+            AddImage(gooseRect, Color.white, Sticker("gauge_goose"), false).preserveAspect = true;
             var check = NewRect("Check", resultPopup);
-            Place(check, top, Vector2.one * 0.5f, new Vector2(0f, -170f), Vector2.one * 130f);
+            Place(check, top, Vector2.one * 0.5f, new Vector2(0f, -197f), Vector2.one * 130f);
             resultCheck = check.gameObject;
-            Stroke(check, new Vector2(-30f, -12f), 68f, -45f);
-            Stroke(check, new Vector2(18f, 4f), 112f, 48f);
-            resultCross = PopupImage("Cross", resultPopup, "crossIcon", top, new Vector2(0f, -170f), Vector2.one * 130f).gameObject;
+            var bend = new Vector2(-15f, -34f);
+            Stroke(check, new Vector2(-51f, 2f), bend);
+            Stroke(check, bend, new Vector2(51f, 34f));
+            resultCross = PopupImage("Cross", resultPopup, "crossIcon", top, new Vector2(0f, -197f), Vector2.one * 130f).gameObject;
 
-            resultTime = ResultRow("Time", "hourglassIcon", -360f);
-            resultDistance = ResultRow("Distance", null, -490f);
-            // 단위(m) 대신 발바닥을 숫자 오른쪽에 둔다.
-            PopupImage("Footprint", (RectTransform)resultDistance.transform.parent, "footprintIcon",
-                new Vector2(1f, 0.5f), new Vector2(-84f, 0f), Vector2.one * 84f);
+            resultTime = ResultRow("Time", "hourglassIcon", -379f);
+            resultDistance = ResultRow("Distance", "footprintIcon", -529f); // 단위(m) 대신 발바닥
 
-            PopupButton("Retry", "restartIcon", -130f, Green, game.RestartFromMenu);
-            PopupButton("Home", "homeIcon", 130f, new Color32(58, 98, 168, 255), game.ResetRun);
+            PopupButton("Retry", "restartIcon", -112f, game.RestartFromMenu);
+            PopupButton("Home", "homeIcon", 112f, game.ResetRun);
         }
 
-        static void Stroke(RectTransform parent, Vector2 position, float length, float angle)
+        // 양 끝이 둥근 선. 이어 그리면 꺾이는 곳이 끊기지 않는다.
+        void Stroke(RectTransform parent, Vector2 from, Vector2 to)
         {
+            var green = new Color32(62, 160, 62, 255);
             var rect = NewRect("Stroke", parent);
-            Place(rect, Vector2.one * 0.5f, Vector2.one * 0.5f, position, new Vector2(length, 30f));
-            rect.localRotation = Quaternion.Euler(0f, 0f, angle);
-            AddImage(rect, new Color32(62, 160, 62, 255), null, false).raycastTarget = false;
+            var delta = to - from;
+            Place(rect, Vector2.one * 0.5f, Vector2.one * 0.5f, (from + to) * 0.5f, new Vector2(delta.magnitude, 30f));
+            rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+            AddImage(rect, green, null, false).raycastTarget = false;
+            foreach (var end in new[] { from, to })
+            {
+                var cap = NewRect("Cap", parent);
+                Place(cap, Vector2.one * 0.5f, Vector2.one * 0.5f, end, Vector2.one * 30f);
+                AddImage(cap, green, circleSprite, false).raycastTarget = false;
+            }
         }
-
         Text ResultRow(string name, string icon, float y)
         {
             var row = NewRect(name, resultPopup);
             Place(row, new Vector2(0.5f, 1f), Vector2.one * 0.5f, new Vector2(0f, y), new Vector2(560f, 116f));
             AddImage(row, Color.white, Resources.Load<Sprite>("Popup/settingsRow"), true).raycastTarget = false;
-            if (icon != null)
-                PopupImage("Icon", row, icon, new Vector2(0f, 0.5f), new Vector2(86f, 0f), Vector2.one * 92f);
+            PopupImage("Icon", row, icon, new Vector2(0f, 0.5f), new Vector2(86f, 0f), Vector2.one * 92f);
             return NewText(row, "Value", "", 68, new Color32(92, 44, 18, 255), TextAnchor.MiddleCenter);
         }
 
-        void PopupButton(string name, string icon, float x, Color tint, UnityEngine.Events.UnityAction click)
+        void PopupButton(string name, string icon, float x, UnityEngine.Events.UnityAction click)
         {
             var rect = NewRect(name, resultPopup);
-            Place(rect, new Vector2(0.5f, 0f), Vector2.one * 0.5f, new Vector2(x, 100f), Vector2.one * 190f);
+            Place(rect, new Vector2(0.5f, 0f), Vector2.one * 0.5f, new Vector2(x, 161f), Vector2.one * 140f);
             var button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = AddImage(rect, tint, circleSprite, false);
+            AddImage(rect, Color.clear, null, false); // 누르는 영역
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             button.onClick.AddListener(click);
-            PopupImage("Icon", rect, icon, Vector2.one * 0.5f, Vector2.zero, Vector2.one * 112f);
+            button.targetGraphic = PopupImage("Icon", rect, icon, Vector2.one * 0.5f, Vector2.zero, Vector2.one * 140f);
         }
 
         // 끝 연출(3D)이 끝나면 그림이 뜨고, 잠시 뒤에 팝업이 톡 튀어나온다.
@@ -249,8 +253,6 @@ namespace Honk
                 if (show)
                 {
                     resultPicture.texture = Resources.Load<Texture2D>(caught ? "Cutscene/caughtPicture" : "Cutscene/escapedPicture");
-                    farmerMark.color = gooseMark.color = Color.white;
-                    (caught ? gooseMark : farmerMark).color = new Color(0.6f, 0.6f, 0.6f, 1f);
                     resultCheck.SetActive(caught);
                     resultCross.SetActive(!caught);
                     int seconds = Mathf.FloorToInt(game.Elapsed);
@@ -306,14 +308,21 @@ namespace Honk
             {
                 bool goose = i == 1;
                 var tab = NewRect(goose ? "GooseTab" : "FarmerTab", panel);
-                Region(tab, (232f + i * 144f) / 720f, 232f / 1280f, 112f / 720f, 112f / 1280f);
-                wardrobeTabs[i] = AddImage(tab, Cream, circleSprite, false);
+                Region(tab, (208f + i * 160f) / 720f, 212f / 1280f, 144f / 720f, 144f / 1280f);
+                // 바깥 갈색 원이 테두리, 안쪽 원이 선택 색이다.
+                var border = AddImage(tab, new Color32(120, 62, 24, 255), circleSprite, false);
+                var fill = NewRect("Fill", tab);
+                Stretch(fill);
+                fill.offsetMin = Vector2.one * 11f;
+                fill.offsetMax = Vector2.one * -11f;
+                wardrobeTabs[i] = AddImage(fill, Cream, circleSprite, false);
+                wardrobeTabs[i].raycastTarget = false;
                 var button = tab.gameObject.AddComponent<Button>();
-                button.targetGraphic = wardrobeTabs[i];
+                button.targetGraphic = border;
                 button.transition = Selectable.Transition.None;
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
                 button.onClick.AddListener(() => { wardrobeGoose = goose; RefreshWardrobe(); });
-                Icon(tab, Sticker(goose ? "gauge_goose" : "gauge_farmer"), 0.5f, 130f);
+                Icon(tab, Sticker(goose ? "gauge_goose" : "gauge_farmer"), 0.5f, goose ? 108f : 120f);
             }
 
             wardrobeView = Art("Preview", panel, "");
@@ -378,7 +387,7 @@ namespace Honk
             {
                 bool on = (i == 1) == wardrobeGoose;
                 wardrobeTabs[i].color = on ? Orange : Cream;
-                wardrobeTabs[i].transform.localScale = Vector3.one * (on ? 1.1f : 0.9f);
+                wardrobeTabs[i].transform.parent.localScale = Vector3.one * (on ? 1.1f : 0.9f);
             }
             wardrobeIndex.text = (HonkSkins.Selected(wardrobeGoose) + 1) + "/" + HonkSkins.Count(wardrobeGoose);
 
@@ -387,7 +396,12 @@ namespace Honk
             previewHolder = new GameObject("Holder");
             previewHolder.transform.SetParent(previewPivot, false);
             if (wardrobeGoose) GooseModel.Attach(previewHolder.transform);
-            else FarmerModel.Attach(previewHolder.transform);
+            else
+            {
+                FarmerModel.Attach(previewHolder.transform);
+                // 게임에서는 크게 쓰지만 미리보기 창에는 다 들어오게 줄인다.
+                previewHolder.transform.localScale = Vector3.one * (3.35f / FarmerModel.Scale);
+            }
             HonkSkins.Apply(previewHolder.transform, wardrobeGoose);
         }
 

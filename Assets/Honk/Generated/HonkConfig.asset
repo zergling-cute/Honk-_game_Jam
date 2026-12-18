@@ -43,7 +43,7 @@ MonoBehaviour:
   dodgeChance: 0.6
   hurdleSpeedBonus: 0.5
   hurdleSpeedMax: 3
-  getawayDuration: 3
+  getawayDuration: 2.5
   getawayFrom: 3.5
   dangerDistance: 10
   parTime: 60

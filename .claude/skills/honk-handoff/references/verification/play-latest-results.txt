@@ -9,16 +9,16 @@ TEST PASS start aligned 263.5511 263.5511 376.4489 376.4489
 TEST PASS start above small buttons
 TEST PASS honking
 TEST PASS loading shows
-TEST PASS loading fills 254.08 597.7253
+TEST PASS loading fills 354.6196 754
 TEST KEY True True False False Playing True
 TEST PASS start button starts
 TEST PASS grass alternates Grass2,Grass1,Grass2,Grass1,Grass2,Grass1,Grass2,Grass1
 TEST PASS sand path
 TEST PASS farmer model
 TEST PASS farmer shapes removed
-TEST INFO farmer size (1.757, 2.346, 1.443) center (-0.016, 1.132, 0.038) min (-0.894, -0.042, -0.683) scale (2.900, 2.900, 2.900)
+TEST INFO farmer size (2.499, 3.465, 2.460) center (-0.044, 1.643, -0.002) min (-1.294, -0.090, -1.232) scale (4.200, 4.200, 4.200)
 TEST PASS farmer size and place
-TEST INFO farmer anim 0.25 0.3833334 speed 1 playing True len 0.7 farmer 12 turn 54.88206
+TEST INFO farmer anim 0.85 0.9833334 speed 1 playing True len 0.7 farmer 12 turn 7.904012
 TEST PASS farmer runs
 TEST PASS digit does not start
 TEST PASS enter after home does not start

@@ -82,10 +82,10 @@ namespace Honk
         [Min(0f)] public float catchSceneHold = 1.2f;
         public float catchSceneGap = 0.3f;
         [Tooltip("결과 그림이 뜬 뒤 팝업이 나오기까지(초)")]
-        [Min(0f)] public float resultPopupDelay = 2.2f;
+        [Min(0f)] public float resultPopupDelay = 1f;
         [Header("시작 연출")]
         [Tooltip("게임 시작 때 거위가 농부 앞에서 startDistance까지 달아나는 시간(초). 0이면 끈다.")]
-        [Min(0f)] public float getawayDuration = 3f;
+        [Min(0f)] public float getawayDuration = 2.5f;
         [Tooltip("달아나기 시작하는 추격 거리")]
         [Min(1.2f)] public float getawayFrom = 3.5f;
         public float dangerDistance = 10f;

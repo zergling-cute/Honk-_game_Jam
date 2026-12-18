@@ -21,7 +21,7 @@ namespace Honk
         public const float HonkAt = 0.15f;
         // 스타트 후: 꽥 연출(0~LoadingStart) → 로딩창(LoadingDuration) → 플레이.
         public const float LoadingStart = 1.15f;
-        public const float LoadingDuration = 2f;
+        public const float LoadingDuration = 1.4f;
         public const float IntroDuration = LoadingStart + LoadingDuration;
         public float IntroTime { get; private set; }
         AudioSource introAudio;

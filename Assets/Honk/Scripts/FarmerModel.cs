@@ -8,7 +8,7 @@ namespace Honk
     /// </summary>
     public class FarmerModel : MonoBehaviour
     {
-        const float Scale = 2.9f; // 원본 높이 약 0.8 → 기존 도형 농부와 비슷한 2.35
+        public const float Scale = 4.2f; // 원본 높이 약 0.8 → 3.4
 
         Animation animationPlayer;
         AnimationState run;
@@ -56,7 +56,7 @@ namespace Honk
                     if (bone.name.EndsWith(":Hips")) hips = bone;
             transform.localScale *= Scale;
             // 원점이 발바닥보다 조금 위라, 신발이 땅에 묻히지 않게 올린다.
-            transform.localPosition = Vector3.up * 0.14f;
+            transform.localPosition = Vector3.up * 0.2f;
             if (hips) hipsRest = transform.InverseTransformPoint(hips.position);
         }
 
