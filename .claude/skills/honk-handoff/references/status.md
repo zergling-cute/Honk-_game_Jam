@@ -25,7 +25,7 @@ Unity `6000.3.9f1`, URP `17.3.0`, Input System `1.18.0`, uGUI. 아래 C# 파일�
 | 영역 | 파일 및 현재 동작 |
 |---|---|
 | 씬 | 루트 Sun, Main Camera, HonkGame, Farmer, Goose, Templates (inactive). HUD·경로·거위 모델은 실행 중에 생긴다. 편집 화면의 Goose에는 그물과 별(꺼짐)만 있어 거위가 보이지 않는다. |
-| 진행 | `GameManager.cs`, `HonkTypes.cs`. Ready → Intro → Playing → Caught / Escaped. 농부와 거위 속도 차이를 누적한다. 시작 간격 30, 0 이하 포획, 60 이상 도주. 실제 충돌이나 같은 레인이 포획 조건은 아니다. |
+| 진행 | `GameManager.cs`, `HonkTypes.cs`. Ready → Intro → Playing → Caught / Escaped. 농부와 거위 속도 차이를 누적한다. 시작 간격 30, 60 이상 도주. 거리 1 이하(`GameManager.RowReach`, 가로로 나란함)이고 좌우 간격이 레인 폭의 절반 미만일 때(몸이 닿을 때)만 포획한다. 옆 레인이면 나란히 달린다. 나란한 동안 거위 외곽선이 노랑·주황으로 반짝인다(`GooseModel.Glow`, `Resources/Goose/GooseOutline.shader`, FBX Read/Write 사용). 동시에 거위 머리 위에서 화살표가 통통 튄다(`HonkHUD.UpdateCatchArrow`, 코드로 그린 그림). |
 | 입력 | `SwipeInput.cs`, `FarmerController.cs`. 아무 키·화면 탭으로 시작, 시작 입력은 소모. 메인 Esc는 설정. 좌우 화면 탭·스와이프, A/D·방향키로 한 칸 이동. 위 스와이프·W·Space·↑ 점프. 슬롯 터치·숫자 1/2/3·숫자패드 즉시 사용. |
 | 월드 | 레인 클래스는 `HonkLanes`(파일 `HonkTypes.cs`). 5레인 중앙 인덱스 2. `TrackSpawner.cs`가 도로·울타리·차선·장애물·아이템을 만들고 정리한다. `FollowCamera.cs`가 화면비와 레인 폭에 맞춘다. |
 | 장애물 | `Obstacle.cs`, `TrackSpawner.cs`, `GooseAI.cs`. 건초 점프, 농부는 수레를 옆으로 피함. 진흙·깃털 감속. 거위는 수레를 점프로 넘으며 날개를 세 번 퍼덕인다. |
@@ -39,8 +39,9 @@ Unity `6000.3.9f1`, URP `17.3.0`, Input System `1.18.0`, uGUI. 아래 C# 파일�
 코드로 화면을 만든다. 기준 1080×1920, CanvasScaler는 Expand.
 
 - **9:16 고정** — `ApplyLayout()`이 카메라 `rect`와 HUD를 가운데 9:16 영역에 맞추고 남는 곳은 남색 띠(`FrameBar`)로 가린다.
-- **메인** — `Resources/Title`의 `TitleBackground.png`(기존 로고 자리를 하늘로 메운 배경) 위에 `TitleLogo.png`(거위 없는 로고)를 얹는다. 시작하면 0.15초에 `TitleGoose.png`가 튀어나오고 1.15초에 게임 시작. `HonkConfig.introHonk`에 클립을 넣을 수 있다. `HonkOpen.png`·`HonkClosed.png`는 더 쓰지 않지만 남아 있다.
-- **설정** — `Settings.png`를 메인과 일시정지에서 공유하고 같은 컨트롤을 쓴다. 효과음·배경음·진동 모두 토글(모양만, 값은 실행 중 유지). 설정 그림의 흐린 배경에는 원본대로 거위가 있다.
+- **메인** — `Resources/Title`의 `TitleBackground.png`(새 배경 그림) 위에 `TitleLogo.png`(거위 없는 로고)와 버튼 3개를 얹는다. 버튼은 `StartBase`·`SettingsBase`·`ExitBase` 판 위에 같은 이름의 `Icon` 그림이다. 시작하면 0.15초에 `TitleGoose.png`가 튀어나온다. `HonkConfig.introHonk`에 클립을 넣을 수 있다. `HonkOpen.png`·`HonkClosed.png`는 더 쓰지 않지만 남아 있다.
+- **로딩** — 시작 후 1.15초부터 2초(`GameManager.LoadingDuration`, 임시값) 동안 `Loading*.png`로 채워지는 막대와 달리는 농부·거위를 보여 주고 게임을 시작한다. 결과 화면의 다시하기에는 나오지 않는다. 실제 불러오기가 아닌 연출이다.
+- **설정** — `Settings.png`를 메인과 일시정지에서 공유하고 같은 컨트롤을 쓴다. 효과음·배경음·진동 모두 토글(모양만, 값은 실행 중 유지). 설정 그림의 흐린 배경은 새 메인 화면으로 다시 합성했다. 인게임 정지 버튼은 메인의 설정 버튼 그림이며 오른쪽 위에 있다.
 - **일시정지** — `Pause.png`의 버튼 영역만 잘라 홈·재개·종료를 표시한다. ▶·X·Esc로 닫으면 3·2·1 후 재개한다.
 - **거리 게이지** — 반투명 눈금 바(`BuildTrack`, 눈금 13개, 가운데가 길다) 위에 농부와 거위 얼굴이 있다. 둘 사이 간격(90~560)이 추격 거리이고, 앞뒤로 엎치락뒤치락하며 뛴다. 따라붙는 쪽 뒤에 바람선이 생긴다. 게임 속 속도 규칙은 바꾸지 않았다.
 - **아직 코드 도트인 것** — 아이템 버튼 3개, 거위 머리 위 별·하트·화살표, 번개, 홈·다시하기 버튼(`Symbol()` 함수).

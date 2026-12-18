@@ -5,7 +5,7 @@ namespace Honk
 {
     /// <summary>
     /// 게임 흐름(대기 → 플레이 → 포획/놓침)과 농부-거위 사이 추격 거리를 관리한다.
-    /// 거리 = 이전 거리 + (거위 속도 - 농부 속도) × 시간. 0m가 되면 포획, escapeDistance를 넘으면 놓침.
+    /// 거리 = 이전 거리 + (거위 속도 - 농부 속도) × 시간. 거위에게 몸이 닿으면 포획, escapeDistance를 넘으면 놓침.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -19,7 +19,10 @@ namespace Honk
         public GameState State { get; private set; } = GameState.Ready;
         public float Distance { get; private set; }
         public const float HonkAt = 0.15f;
-        public const float IntroDuration = 1.15f;
+        // 스타트 후: 꽥 연출(0~LoadingStart) → 로딩창(LoadingDuration) → 플레이.
+        public const float LoadingStart = 1.15f;
+        public const float LoadingDuration = 2f;
+        public const float IntroDuration = LoadingStart + LoadingDuration;
         public float IntroTime { get; private set; }
         AudioSource introAudio;
 
@@ -55,6 +58,14 @@ namespace Honk
             Application.targetFrameRate = 60;
             ResetRun();
         }
+
+        // 이 거리 안이면 가로로 나란히 달리는 것으로 본다. (화면에서 두 몸이 앞뒤로 겹치는 정도)
+        const float RowReach = 1f;
+        public bool SideBySide => State == GameState.Playing && Distance <= RowReach;
+
+        // 나란한 상태에서 좌우로도 겹치면 몸이 닿은 것이다.
+        bool Touching => SideBySide &&
+            Mathf.Abs(goose.transform.position.x - farmer.transform.position.x) < config.laneWidth * 0.5f;
 
         public void ToggleMenu()
         {
@@ -140,9 +151,10 @@ namespace Honk
                 Elapsed += dt;
                 Distance += (goose.CurrentSpeed - farmer.CurrentSpeed) * dt;
 
-                if (Distance <= 0f)
+                // 나란히 달리기만 해서는 잡히지 않는다. 옆 차선에서 따라붙으면 그 자리에 머물고, 몸이 닿아야 잡힌다.
+                Distance = Mathf.Max(Distance, 0f);
+                if (Touching)
                 {
-                    Distance = 0f;
                     Finish(GameState.Caught);
                 }
                 else if (Distance >= config.escapeDistance)

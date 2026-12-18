@@ -203,6 +203,7 @@ namespace Honk
                 // Still on the title and result screens; faster while sprinting, slower in the net.
                 float rate = IsSprinting ? 2.2f : IsSlowed ? 0.8f : 1.4f;
                 model.SetRunSpeed(CurrentSpeed > 0f ? rate : 0f);
+                model.Glow(game.SideBySide);
             }
 
             if (!visual) return;

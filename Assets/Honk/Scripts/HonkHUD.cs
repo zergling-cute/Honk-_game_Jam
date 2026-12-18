@@ -55,6 +55,10 @@ namespace Honk
         GameObject startPanel;
         CanvasGroup titleFade;
         RawImage titleArt, titleGoose;
+        CanvasGroup loadingFade;
+        RectTransform catchArrow;
+        float catchArrowShown;
+        RectTransform loadingStage, loadingFill, loadingFarmer, loadingGoose;
         RectTransform settingsArt;
         readonly RectTransform[] echoes = new RectTransform[3];
         GameObject resultPanel;
@@ -240,6 +244,71 @@ namespace Honk
             }
         }
 
+        // 아래를 가리키는 둥근 화살표. 갈색 테두리와 노랑→주황 채움을 코드로 그린다.
+        static Sprite ArrowSprite()
+        {
+            const int Size = 128;
+            var shape = new[] { new Vector2(44, 116), new Vector2(84, 116), new Vector2(84, 66), new Vector2(108, 66),
+                new Vector2(64, 14), new Vector2(20, 66), new Vector2(44, 66) };
+            var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var border = new Color(0.36f, 0.16f, 0.05f);
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f);
+                    bool inside = false;
+                    float edge = float.MaxValue;
+                    for (int i = 0, j = shape.Length - 1; i < shape.Length; j = i++)
+                    {
+                        Vector2 a = shape[j], b = shape[i];
+                        if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+                        var line = b - a;
+                        float along = Mathf.Clamp01(Vector2.Dot(p - a, line) / line.sqrMagnitude);
+                        edge = Mathf.Min(edge, Vector2.Distance(p, a + line * along));
+                    }
+                    float signed = inside ? edge : -edge;
+                    var fill = Color.Lerp(new Color(1f, 0.58f, 0.05f), new Color(1f, 0.92f, 0.22f), (float)y / Size);
+                    var color = Color.Lerp(border, fill, Mathf.Clamp01(signed - 2f));
+                    color.a = Mathf.Clamp01(signed + 9f); // 바깥으로 9픽셀까지가 테두리
+                    tex.SetPixel(x, y, color);
+                }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, Size, Size), Vector2.one * 0.5f, 100f, 0, SpriteMeshType.FullRect);
+        }
+
+        void BuildCatchArrow()
+        {
+            catchArrow = NewRect("CatchArrow", safeArea);
+            Place(catchArrow, Vector2.one * 0.5f, new Vector2(0.5f, 0f), Vector2.zero, Vector2.one * 110f);
+            AddImage(catchArrow, Color.white, ArrowSprite(), false).raycastTarget = false;
+            catchArrow.gameObject.SetActive(false);
+        }
+
+        // 나란히 달리는 동안 거위 머리 위에서 통통 튄다. 켜지고 꺼질 때는 짧게 커지고 작아진다.
+        void UpdateCatchArrow()
+        {
+            bool show = game.SideBySide;
+            catchArrowShown = game.State != GameState.Playing ? 0f :
+                Mathf.MoveTowards(catchArrowShown, show ? 1f : 0f, Time.deltaTime / 0.15f);
+            catchArrow.gameObject.SetActive(catchArrowShown > 0f && Camera.main);
+            if (!catchArrow.gameObject.activeSelf) return;
+            float bounce = Mathf.Abs(Mathf.Sin(Time.time * 6f));
+            var head = game.goose.transform.position + Vector3.up * (2.5f + 0.35f * bounce);
+            // 카메라 화면 비율 → 전체 화면 비율 → SafeArea 안의 앵커. 해상도나 노치가 달라도 거위를 따라간다.
+            var view = Camera.main.rect;
+            var point = (Vector2)Camera.main.WorldToViewportPoint(head);
+            var screen = view.position + Vector2.Scale(point, view.size);
+            var span = safeArea.anchorMax - safeArea.anchorMin;
+            var anchor = new Vector2((screen.x - safeArea.anchorMin.x) / span.x, (screen.y - safeArea.anchorMin.y) / span.y);
+            catchArrow.anchorMin = catchArrow.anchorMax = anchor;
+            catchArrow.anchoredPosition = Vector2.zero;
+            float pop = Mathf.SmoothStep(0f, 1f, catchArrowShown);
+            // 바닥에 닿는 순간 살짝 눌린다.
+            float squash = 0.12f * (1f - Mathf.Clamp01(bounce * 4f));
+            catchArrow.localScale = new Vector3(pop * (1f + squash), pop * (1f - squash), 1f);
+        }
+
         void BuildUI()
         {
             var canvasGO = new GameObject("HUD Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -290,6 +359,7 @@ namespace Honk
             gooseBadge = goose;
             BuildSprint();
             BuildFeedback();
+            BuildCatchArrow();
             farmer.anchorMin = farmer.anchorMax = goose.anchorMin = goose.anchorMax = new Vector2(0f, 0.5f);
 
             // Each slot fires its item directly.
@@ -393,14 +463,18 @@ namespace Honk
             border.effectDistance = new Vector2(4, -4);
             escapeTrail.gameObject.SetActive(false);
 
-            var pause = MenuButton("Pause", safeArea, Vector2.one, Dark,
-                Symbol(".........",".##...##.",".##...##.",".##...##.",".##...##.",".##...##.",".##...##.",".##...##.","........."));
+            // 인게임 정지(설정) 버튼은 메인의 설정 버튼 그림을 쓴다.
+            var plate = Layer("Pause", safeArea, "SettingsBase");
+            plate.raycastTarget = true;
+            var pause = plate.gameObject.AddComponent<Button>();
+            pause.targetGraphic = plate;
+            FitIcon(plate.rectTransform, "SettingsIcon", 0.6f);
             pauseButton = pause.gameObject;
-            var pauseRect = (RectTransform)pause.transform;
+            var pauseRect = plate.rectTransform;
+            Place(pauseRect, Vector2.one, Vector2.one * 0.5f, Vector2.zero, Vector2.one);
             // 88짜리 버튼 중심. 위와 오른쪽 여백이 똑같이 24다.
             pauseRect.anchoredPosition = new Vector2(-68f, -68f);
             pauseRect.sizeDelta = Vector2.one * 88f;
-            ((RectTransform)pauseRect.GetChild(0)).sizeDelta = Vector2.one * 70f;
             pause.onClick.AddListener(game.ToggleMenu);
 
             var panel = NewRect("PauseMenu", root);
@@ -816,9 +890,86 @@ namespace Honk
                 line.anchorMin = line.anchorMax = new Vector2(0.375f, 0.9f);
                 AddImage(line, new Color32(255, 198, 20, 255), roundSprite, true).raycastTarget = false;
             }
-            HitArea(art, "Play", 0.228f, 0.713f, 0.535f, 0.14f, game.BeginIntro);
-            HitArea(art, "Settings", 0.293f, 0.865f, 0.195f, 0.1f, game.ToggleTitleSettings);
-            HitArea(art, "ExitGame", 0.506f, 0.865f, 0.195f, 0.1f, Quit);
+            TitleButton(art, "Play", "Start", 0.228f, 0.718f, 0.535f, 0.131f, 0.56f, game.BeginIntro);
+            TitleButton(art, "Settings", "Settings", 0.293f, 0.866f, 0.19f, 0.096f, 0.54f, game.ToggleTitleSettings);
+            TitleButton(art, "ExitGame", "Exit", 0.517f, 0.866f, 0.19f, 0.096f, 0.54f, Quit);
+            BuildLoading(start);
+        }
+
+        // 버튼 판(이름Base) 위에 아이콘(이름Icon)을 얹는다. iconHeight는 버튼 높이에 대한 비율.
+        static void TitleButton(RectTransform parent, string name, string asset, float x, float y, float w, float h,
+            float iconHeight, UnityEngine.Events.UnityAction click)
+        {
+            var plate = Layer(name, parent, asset + "Base");
+            Region(plate.rectTransform, x, y, w, h);
+            plate.raycastTarget = true;
+            var button = plate.gameObject.AddComponent<Button>();
+            button.targetGraphic = plate;
+            var colors = button.colors;
+            colors.highlightedColor = colors.selectedColor = Color.white;
+            colors.pressedColor = new Color(0.75f, 0.7f, 0.65f, 1f);
+            button.colors = colors;
+            button.onClick.AddListener(click);
+            FitIcon(plate.rectTransform, asset + "Icon", iconHeight);
+        }
+
+        static void FitIcon(RectTransform parent, string asset, float height)
+        {
+            var icon = Layer("Icon", parent, asset);
+            var rect = icon.rectTransform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f - height * 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f + height * 0.5f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var fit = icon.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
+            fit.aspectRatio = (float)icon.texture.width / icon.texture.height;
+        }
+
+        // 1080x1920 그림 위에서 왼쪽 아래 기준 위치에 놓는다.
+        static RectTransform LoadingLayer(RectTransform parent, string name, string asset, Vector2 position, Vector2 size)
+        {
+            var rect = Layer(name, parent, asset).rectTransform;
+            Place(rect, Vector2.zero, Vector2.one * 0.5f, position, size);
+            return rect;
+        }
+
+        void BuildLoading(RectTransform start)
+        {
+            var panel = NewRect("Loading", start);
+            Stretch(panel);
+            loadingFade = panel.gameObject.AddComponent<CanvasGroup>();
+            AddImage(panel, new Color32(30, 49, 63, 255), null, false);
+            var art = Picture("LoadingArt", panel, "LoadingBackground", 9f / 16f, 1f).rectTransform;
+            // 9:16 그림 크기가 달라져도 1080x1920 좌표를 그대로 쓰도록 무대를 그림에 맞춰 키운다.
+            loadingStage = NewRect("Stage", art);
+            Place(loadingStage, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, new Vector2(1080f, 1920f));
+            LoadingLayer(loadingStage, "Track", "LoadingTrack", new Vector2(540f, 500f), new Vector2(850f, 145f));
+            var fill = NewRect("Fill", loadingStage);
+            var texture = Resources.Load<Texture2D>("Title/LoadingFill");
+            var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * 0.5f, 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(33f, 0f, 33f, 0f));
+            AddImage(fill, Color.white, sprite, true).raycastTarget = false;
+            Place(fill, Vector2.zero, new Vector2(0f, 0.5f), new Vector2(163f, 500f), new Vector2(68f, 69f));
+            loadingFill = fill;
+            loadingGoose = LoadingLayer(loadingStage, "Goose", "LoadingGoose", Vector2.zero, new Vector2(209f, 150f));
+            loadingFarmer = LoadingLayer(loadingStage, "Farmer", "LoadingFarmer", Vector2.zero, new Vector2(267f, 190f));
+        }
+
+        // 막대가 차는 만큼 농부와 거위가 그 위를 달린다.
+        void UpdateLoading(float t)
+        {
+            float alpha = Mathf.SmoothStep(0, 1, (t - (GameManager.LoadingStart - 0.25f)) / 0.25f);
+            loadingFade.alpha = alpha;
+            loadingFade.gameObject.SetActive(alpha > 0f);
+            if (alpha <= 0f) return;
+            loadingStage.localScale = Vector3.one * (((RectTransform)loadingStage.parent).rect.width / 1080f);
+            // 끝의 0.3초는 다 찬 모습을 보여 주며 게임 화면으로 넘어간다.
+            float p = Mathf.Clamp01((t - GameManager.LoadingStart) / (GameManager.LoadingDuration - 0.3f));
+            loadingFill.sizeDelta = new Vector2(Mathf.Lerp(68f, 754f, p), 69f);
+            float x = Mathf.Lerp(250f, 700f, p);
+            loadingFarmer.anchoredPosition = new Vector2(x, 660f + 20f * Mathf.Abs(Mathf.Sin(t * 11f)));
+            loadingGoose.anchoredPosition = new Vector2(x + Mathf.Lerp(250f, 210f, p),
+                640f + 18f * Mathf.Abs(Mathf.Sin(t * 14f)));
         }
 
         static RawImage Layer(string name, RectTransform parent, string asset)
@@ -901,7 +1052,8 @@ namespace Honk
             titleArt.gameObject.SetActive(!game.TitleSettingsOpen);
             float t = game.IntroTime;
             titleFade.blocksRaycasts = game.State == GameState.Ready;
-            titleFade.alpha = 1f - Mathf.SmoothStep(0, 1, (t - 0.87f) / (GameManager.IntroDuration - 0.87f));
+            titleFade.alpha = 1f - Mathf.SmoothStep(0, 1, (t - (GameManager.IntroDuration - 0.25f)) / 0.25f);
+            UpdateLoading(t);
             float voice = t - GameManager.HonkAt;
             titleGoose.enabled = voice >= 0;
             // Ease out with a small overshoot.
@@ -931,6 +1083,7 @@ namespace Honk
             UpdateTaunt();
             UpdateMishap();
             UpdateGooseReaction();
+            UpdateCatchArrow();
             if (shout.gameObject.activeSelf)
             {
                 float t = Time.time - shoutStart;
