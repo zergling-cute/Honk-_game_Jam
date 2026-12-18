@@ -1,0 +1,98 @@
+TEST ENTER
+TEST START
+TEST PASS goose hidden
+TEST PASS intro
+TEST PASS honking
+TEST KEY True True False False Playing True
+TEST PASS any key Q
+TEST PASS start consumes first key
+TEST PASS no E
+TEST PASS instant key
+TEST PASS instant shout no projectile
+TEST PASS esc pause
+TEST PASS resume countdown
+TEST PASS 3 2 1 frozen 14
+TEST PASS pause button
+TEST PASS resume button
+TEST PASS slot fires corn
+TEST PASS corn hit
+TEST PASS home reset
+TEST PASS red hit
+TEST PASS play camera 9:16 (x:185.00, y:0.00, width:270.00, height:480.00) screen 640x480
+TEST PASS play Slot0 inside frame
+TEST PASS play Slot2 inside frame
+TEST PASS play Pause inside frame
+TEST PASS play DistanceBar inside frame
+TEST PASS breakaway
+TEST PASS reset on hit
+TEST PASS result buttons
+TEST PASS clear no stars
+TEST PASS sprint settings
+TEST PASS grace
+TEST PASS sprint start
+TEST PASS sprint pause
+TEST PASS reset
+TEST PASS second sprint
+TEST PASS cancel sprint
+TEST PASS no sprint during stun
+TEST PASS sprint expires
+TEST PASS zero chance
+TEST PASS cart mesh
+TEST PASS goose model
+TEST PASS old goose hidden
+TEST PASS wing beats + fold 114.97
+TEST PASS run stays in place 0
+TEST PASS jump 2.899957
+TEST MESH z -0.2808304 -0.2805939 bounds -0.3165436 -0.3165398 root mixamorig:Hips anim (0.00, 0.00, -0.60)
+TEST PASS mesh stays in place 0.0002365112
+TEST VIEW baked z -0.8013763 0.9411392 bounds z -1.13512 1.14114 visual 53.27105 root 53.27105 visualrot (0.00, 0.00, 353.81)
+TEST VIEW baked z -0.6532173 1.084969 bounds z -0.9711189 1.280987 visual 53.75186 root 53.75186 visualrot (0.00, 0.00, 353.37)
+TEST PASS wing steady while paused 0
+TEST PASS speed 5.75
+TEST PASS speed 22
+TEST PASS cart immunity 0
+TEST PASS cart immunity 1
+TEST PASS cart immunity 2
+TEST PASS corn hay
+TEST screen 640 480
+TEST PASS left 1
+TEST PASS right 2
+TEST PASS slot tap 2 0
+TEST PASS swipe jump
+TEST PASS pause tap
+TEST PASS goose hidden after home
+TEST PASS settings
+TEST PASS all on, no slider
+TEST PASS sound off
+TEST PASS music off
+TEST PASS vibration off
+TEST PASS close
+TEST PASS tap intro
+TEST PASS main to pause
+TEST PASS pause edits frozen
+TEST PASS pause X countdown
+TEST PASS pause home
+TEST PASS pause to main
+TEST PASS settings retained
+TEST PASS settings block start
+TEST PASS gauge has no inner bar
+TEST PASS both runners surge 27.14328 36.90161
+TEST PASS wind while closing
+TEST PASS gap follows distance 152.9633 480.981
+TEST PASS net miss taunts 1
+TEST PASS taunt ends
+TEST PASS megaphone no taunt
+TEST PASS net hit no taunt
+TEST PASS m_cart farmer_dizzy
+TEST PASS m_cart ends
+TEST PASS m_mud farmer_mud
+TEST PASS m_mud ends
+TEST PASS m_feather farmer_feathers
+TEST PASS m_feather ends
+TEST PASS net reaction
+TEST PASS corn reaction
+TEST PASS megaphone reaction
+TEST PASS reaction ends
+TEST PASS escaped
+TEST DONE 0
+TEST PASS quit stopped play

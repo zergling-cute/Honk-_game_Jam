@@ -18,15 +18,29 @@ public static class Probe {
  static object Call(object o,string name,params object[] args)=>o.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(o,args);
  static void Snap(string path){
  var camera=Camera.main;
- var canvas=Object.FindAnyObjectByType<HonkHUD>().GetComponentInChildren<Canvas>();
+ var hud=Object.FindAnyObjectByType<HonkHUD>();
+ var canvas=hud.GetComponentInChildren<Canvas>();
  var target=new RenderTexture(540,960,24);
+ var frame=camera.rect;camera.rect=new Rect(0,0,1,1);
  camera.targetTexture=target;canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=camera;canvas.planeDistance=1;
+ var bars=canvas.transform.Cast<Transform>().Where(x=>x.name=="FrameBar").ToArray();foreach(var x in bars)x.gameObject.SetActive(false);
+ var safe=(RectTransform)canvas.transform.Find("SafeArea");var edge=(RectTransform)canvas.transform.Find("DamageEdge");
+ var min=safe.anchorMin;var max=safe.anchorMax;var emin=edge.anchorMin;var emax=edge.anchorMax;
+ safe.anchorMin=edge.anchorMin=Vector2.zero;safe.anchorMax=edge.anchorMax=Vector2.one;
  Canvas.ForceUpdateCanvases();
- Call(Object.FindAnyObjectByType<HonkHUD>(),"LateUpdate");
+ Call(hud,"LateUpdate");
  camera.Render();RenderTexture.active=target;
  var tex=new Texture2D(540,960,TextureFormat.RGB24,false);tex.ReadPixels(new Rect(0,0,540,960),0,0);tex.Apply();
  System.IO.File.WriteAllBytes(path,tex.EncodeToPNG());RenderTexture.active=null;camera.targetTexture=null;canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+ camera.rect=frame;foreach(var x in bars)x.gameObject.SetActive(true);safe.anchorMin=min;safe.anchorMax=max;edge.anchorMin=emin;edge.anchorMax=emax;
  Object.Destroy(tex);Object.Destroy(target);
+ }
+ static void Layout(string when){
+ var cam=Camera.main.pixelRect;var canvas=Object.FindAnyObjectByType<HonkHUD>().GetComponentInChildren<Canvas>();
+ Canvas.ForceUpdateCanvases();
+ Check(Mathf.Abs(cam.width/cam.height-9f/16f)<.01f && Mathf.Abs(cam.center.x-Screen.width*.5f)<1.5f,when+" camera 9:16 "+cam+" screen "+Screen.width+"x"+Screen.height);
+ foreach(var name in new[]{"Slot0","Slot2","Pause","DistanceBar"}){var o=GameObject.Find(name);if(!o)continue;var v=new Vector3[4];((RectTransform)o.transform).GetWorldCorners(v);
+ Check(v[0].x>=cam.xMin-1 && v[2].x<=cam.xMax+1 && v[0].y>=cam.yMin-1 && v[2].y<=cam.yMax+1,when+" "+name+" inside frame");}
  }
  static IEnumerator Run(){
  yield return null; yield return null;
@@ -41,12 +55,12 @@ public static class Probe {
  void KeyDown(Key key){InputSystem.QueueStateEvent(kb,new KeyboardState(key));}
  void Release(){InputSystem.QueueStateEvent(kb,new KeyboardState());}
  Snap("ready.png");
- var art=GameObject.Find("RestingFace").GetComponent<UnityEngine.UI.RawImage>();
- Check(art.texture && art.texture.name=="HonkClosed","closed");
+ var art=GameObject.Find("Logo").transform.Find("TitleGoose").GetComponent<UnityEngine.UI.RawImage>();
+ Check(art.texture && art.texture.name=="TitleGoose" && !art.enabled,"goose hidden");
  KeyDown(Key.Q);yield return null;yield return null;Release();yield return null;
  Check(g.State==GameState.Intro && g.Elapsed==0,"intro");
- yield return new WaitForSeconds(.31f);Snap("honk.png");
- Check(!art.enabled && GameObject.Find("MainArt") && GameObject.Find("HonkRay") && !g.IsPlaying,"honking");
+ yield return new WaitForSeconds(.2f);Snap("pop.png");yield return new WaitForSeconds(.11f);Snap("honk.png");
+ Check(art.enabled && art.transform.localScale.x>.9f && GameObject.Find("MainArt") && GameObject.Find("HonkRay") && !g.IsPlaying,"honking");
  yield return new WaitForSeconds(1f);
  Debug.Log("TEST KEY "+kb.enabled+" "+(Keyboard.current==kb)+" "+kb.qKey.isPressed+" "+kb.anyKey.wasPressedThisFrame+" "+g.State+" "+g.input.enabled);yield return null;
  Check(g.IsPlaying && !f.IsJumping,"any key Q");Release();yield return null;
@@ -85,7 +99,7 @@ public static class Probe {
  var hit=(Obstacle)Call(t,"SpawnObstacle",t.cart,2,f.transform.position.z+.2f);
  yield return new WaitForSeconds(.08f);
  Check(f.HitCount>0 && GameObject.Find("DamageEdge").GetComponent<UnityEngine.UI.Image>().color.a>.1f,"red hit");Snap("damage.png");
- g.ResetRun();g.StartRun();c.sprintChance=0f;typeof(GameManager).GetProperty("Elapsed").SetValue(g,8.1f);float before=g.Distance;yield return new WaitForSeconds(.3f);
+ g.ResetRun();g.StartRun();yield return null;Layout("play");c.sprintChance=0f;typeof(GameManager).GetProperty("Elapsed").SetValue(g,8.1f);float before=g.Distance;yield return new WaitForSeconds(.3f);
  Check(Mathf.Approximately(a.CurrentSpeed-c.farmerSpeed,3f) && g.Distance>before && a.BreakingAway && GameObject.Find("Breakaway"),"breakaway");Snap("escape.png");
  it.UseSlot(0);yield return new WaitForSeconds(.7f);Check(!a.BreakingAway && !GameObject.Find("Breakaway"),"reset on hit");
  Snap("catchnet.png");
@@ -111,10 +125,33 @@ public static class Probe {
  var cart=(Obstacle)Call(t,"SpawnObstacle",t.cart,2,a.transform.position.z+5f);
  var nearCart=(Obstacle)Call(t,"SpawnObstacle",t.cart,1,7f);
  Check(cart.visual.GetComponent<MeshFilter>().sharedMesh.vertexCount>500,"cart mesh");
- var wing=a.visual.Find("WingR");Vector3 folded=wing.localPosition;float minWing=10,maxWing=0;float peak=0;bool clear=true;
- for(int i=0;i<50;i++){yield return null;var q=a.transform.position;peak=Mathf.Max(peak,q.y);if(Mathf.Abs(q.z-cart.Z)<1.1f && q.y<2f)clear=false;minWing=Mathf.Min(minWing,wing.localPosition.y);maxWing=Mathf.Max(maxWing,wing.localPosition.y);if(i==25)Snap("cart.png");if(i==31)Snap("flap.png");}
- Check(maxWing-minWing>0.8f && Vector3.Distance(wing.localPosition,folded)<.01f,"wing beats + fold");
+ var gm=a.visual.GetComponentInChildren<GooseModel>();Check(gm && gm.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterial.name=="GooseSkin","goose model");
+ Check(a.visual.GetComponentsInChildren<MeshRenderer>().Where(r=>r.name=="Body"||r.name=="WingL"||r.name=="Head").All(r=>!r.enabled),"old goose hidden");
+ var hipBone=gm.GetComponentsInChildren<Transform>().First(x=>x.name.EndsWith(":Hips"));float hipMin=99,hipMax=-99;
+ float peak=0,maxFlap=0;bool clear=true;
+ for(int i=0;i<50;i++){yield return null;var q=a.transform.position;peak=Mathf.Max(peak,q.y);if(Mathf.Abs(q.z-cart.Z)<1.1f && q.y<2f)clear=false;maxFlap=Mathf.Max(maxFlap,gm.FlapAngle);var hz=a.visual.InverseTransformPoint(hipBone.position).z;hipMin=Mathf.Min(hipMin,hz);hipMax=Mathf.Max(hipMax,hz);if(i==25)Snap("cart.png");if(i==31)Snap("flap.png");}
+ Check(maxFlap>60 && gm.FlapAngle==0,"wing beats + fold "+maxFlap);
+ Check(hipMax-hipMin<.15f,"run stays in place "+(hipMax-hipMin));
  Check(clear && peak>2.8f && a.Lane==2 && a.transform.position.y<.1f && !cart.Knocked,"jump "+peak);
+ {var sk=gm.GetComponentInChildren<SkinnedMeshRenderer>();var baked=new Mesh();float zMin=99,zMax=-99,sMin=99,sMax=-99;
+ for(int i=0;i<60;i++){yield return null;sk.BakeMesh(baked,true);var sum=Vector3.zero;foreach(var v in baked.vertices)sum+=sk.transform.TransformPoint(v);var z=a.visual.InverseTransformPoint(sum/baked.vertexCount).z;zMin=Mathf.Min(zMin,z);zMax=Mathf.Max(zMax,z);var bz=a.visual.InverseTransformPoint(sk.bounds.center).z;sMin=Mathf.Min(sMin,bz);sMax=Mathf.Max(sMax,bz);}
+ Debug.Log("TEST MESH z "+zMin+" "+zMax+" bounds "+sMin+" "+sMax+" root "+(sk.rootBone?sk.rootBone.name:"none")+" anim "+gm.transform.localPosition);
+ Check(zMax-zMin<.3f,"mesh stays in place "+(zMax-zMin));}
+ Snap("run.png");
+ {var cam=Camera.main;var p0=cam.transform.position;var r0=cam.transform.rotation;var fc=cam.GetComponent<FollowCamera>();fc.enabled=false;
+ foreach(var view in new[]{("close_side",new Vector3(5,1.5f,0)),("close_back",new Vector3(1,3f,-5))}){cam.transform.position=a.transform.position+view.Item2;cam.transform.LookAt(a.transform.position+Vector3.up);Snap(view.Item1+".png");gm.Flap(.5f);yield return null;Snap(view.Item1+"_flap.png");gm.Flap(0);}
+ for(int n=0;n<2;n++){if(n==1)a.ApplyNet();for(int i=0;i<4;i++){cam.transform.position=a.transform.position+new Vector3(5,1.5f,0);cam.transform.LookAt(a.transform.position+Vector3.up);yield return null;}
+ cam.transform.position=a.transform.position+new Vector3(5,1.5f,0);cam.transform.LookAt(a.transform.position+Vector3.up);Snap("settled"+n+".png");
+ var sk=gm.GetComponentInChildren<SkinnedMeshRenderer>();var baked=new Mesh();sk.BakeMesh(baked,true);
+ float lo=99,hi=-99,lo2=99,hi2=-99;foreach(var v in baked.vertices){var z=sk.transform.TransformPoint(v).z-a.transform.position.z;lo=Mathf.Min(lo,z);hi=Mathf.Max(hi,z);}
+ var bb=sk.bounds;Debug.Log("TEST VIEW baked z "+lo+" "+hi+" bounds z "+(bb.min.z-a.transform.position.z)+" "+(bb.max.z-a.transform.position.z)+" visual "+a.visual.position.z+" root "+a.transform.position.z+" visualrot "+a.visual.localEulerAngles);
+ var st=new GameObject("static",typeof(MeshFilter),typeof(MeshRenderer));st.transform.SetPositionAndRotation(sk.transform.position,sk.transform.rotation);st.GetComponent<MeshFilter>().sharedMesh=baked;st.GetComponent<MeshRenderer>().sharedMaterial=sk.sharedMaterial;sk.enabled=false;Snap("static"+n+".png");sk.enabled=true;Object.DestroyImmediate(st);}
+ var wingBone=gm.GetComponentsInChildren<Transform>().First(x=>x.name.EndsWith(":LeftArm"));
+ g.enabled=false;gm.Flap(.5f);Time.timeScale=0;yield return null;var held=wingBone.localRotation;for(int i=0;i<10;i++)yield return null;
+ Check(Quaternion.Angle(held,wingBone.localRotation)<.5f,"wing steady while paused "+Quaternion.Angle(held,wingBone.localRotation));Time.timeScale=1;gm.Flap(0);g.enabled=true;yield return null;
+ a.ApplyNet();yield return null;cam.transform.position=a.transform.position+new Vector3(4,2.5f,-2);cam.transform.LookAt(a.transform.position+Vector3.up);Snap("net.png");
+ a.ApplyMegaphone();yield return null;Snap("stun.png");
+ cam.transform.SetPositionAndRotation(p0,r0);fc.enabled=true;}
  foreach(float speed in new[]{5.75f,22f}){
  g.ResetRun();g.StartRun();yield return null;
  c.gooseSpeed=speed;
@@ -147,39 +184,81 @@ public static class Probe {
  id++;Finger(new Vector2(150,150),UnityEngine.InputSystem.TouchPhase.Began);yield return null;yield return null;Finger(new Vector2(150,320),UnityEngine.InputSystem.TouchPhase.Moved);yield return null;yield return null;Finger(new Vector2(150,320),UnityEngine.InputSystem.TouchPhase.Ended);yield return null;Check(f.IsJumping && f.Lane==2,"swipe jump");
  yield return Tap(GameObject.Find("Pause").transform.position);Check(g.MenuOpen && f.Lane==2,"pause tap");
  g.ResetRun();yield return null;yield return null;
- Check(art.enabled && art.texture.name=="HonkClosed","closed reset");
+ Check(!art.enabled,"goose hidden after home");
  Vector2 Center(string name){var r=(RectTransform)GameObject.Find(name).transform;return r.TransformPoint(r.rect.center);}
  yield return Tap(Center("Settings"));
  Check(g.TitleSettingsOpen,"settings");
  if(g.TitleSettingsOpen){
- var sound=GameObject.Find("Sound").GetComponent<UnityEngine.UI.Slider>();var music=GameObject.Find("Music").GetComponent<UnityEngine.UI.Slider>();
+ bool Off(string n)=>GameObject.Find(n+"Off");
  Snap("defaults.png");yield return null;yield return null;
- Vector2 At(UnityEngine.UI.Slider slider,float v){var rect=(RectTransform)slider.handleRect.parent;return rect.TransformPoint(new Vector2(Mathf.Lerp(rect.rect.xMin,rect.rect.xMax,v),0));}
- yield return Tap(At(sound,.25f));Check(Mathf.Abs(sound.value-.25f)<.04f && Mathf.Abs(music.value-.55f)<.01f,"sound tap "+sound.value);
- id++;Finger(At(music,.55f),UnityEngine.InputSystem.TouchPhase.Began);yield return null;yield return null;Finger(At(music,.89f),UnityEngine.InputSystem.TouchPhase.Moved);yield return null;yield return null;Finger(At(music,.89f),UnityEngine.InputSystem.TouchPhase.Ended);yield return null;yield return null;
- Check(Mathf.Abs(music.value-.89f)<.05f,"music drag "+music.value);
- yield return Tap(Center("Vibration"));Check(GameObject.Find("VibrationOff")!=null,"vibration off");
+ Check(!Off("Sound") && !Off("Music") && !Off("Vibration") && !Object.FindAnyObjectByType<UnityEngine.UI.Slider>(),"all on, no slider");
+ yield return Tap(Center("Sound"));Check(Off("Sound") && !Off("Music") && !Off("Vibration") && g.TitleSettingsOpen,"sound off");
+ yield return Tap(Center("Music"));Check(Off("Sound") && Off("Music") && !Off("Vibration"),"music off");
+ yield return Tap(Center("Vibration"));Check(Off("Vibration"),"vibration off");
  Snap("settings.png");yield return null;yield return null;
  yield return Tap(Center("CloseSettings"));Check(!g.TitleSettingsOpen,"close");}
  if(!g.TitleSettingsOpen)yield return Tap(Center("Play"));
  Check(g.State==GameState.Intro && f.Lane==2,"tap intro");
  yield return new WaitForSeconds(1.3f);
  yield return Tap(Center("Pause"));
- var fx=GameObject.Find("Sound").GetComponent<UnityEngine.UI.Slider>();
- var bgm=GameObject.Find("Music").GetComponent<UnityEngine.UI.Slider>();
- Check(g.MenuOpen && fx.value<.4f && bgm.value>.8f && GameObject.Find("VibrationOff"),"main to pause");
+ Check(g.MenuOpen && GameObject.Find("SoundOff") && GameObject.Find("MusicOff") && GameObject.Find("VibrationOff"),"main to pause");
+ Snap("ingame-off.png");yield return null;
  var time=g.Elapsed;
  yield return Tap(Center("Sound")); yield return Tap(Center("Music"));yield return Tap(Center("Vibration"));
- Check(Mathf.Abs(fx.value-.5f)<.04f && Mathf.Abs(bgm.value-.5f)<.04f && !GameObject.Find("VibrationOff") && g.MenuOpen && g.Elapsed==time,"pause edits frozen");
+ Check(!GameObject.Find("SoundOff") && !GameObject.Find("MusicOff") && !GameObject.Find("VibrationOff") && g.MenuOpen && g.Elapsed==time,"pause edits frozen");
  Snap("ingame-settings.png");yield return null;yield return null;
  yield return Tap(Center("CloseSettings"));Check(!g.MenuOpen && g.Countdown>2f,"pause X countdown");
  g.ToggleMenu();yield return null;yield return null;yield return Tap(Center("Home"));yield return null;yield return null;
  Check(g.State==GameState.Ready && !g.Frozen,"pause home");
- yield return Tap(Center("Settings"));Check(Mathf.Abs(GameObject.Find("Music").GetComponent<UnityEngine.UI.Slider>().value-.5f)<.04f && !GameObject.Find("VibrationOff") && !GameObject.Find("PauseActions"),"pause to main");
+ yield return Tap(Center("Settings"));Check(!GameObject.Find("SoundOff") && !GameObject.Find("MusicOff") && !GameObject.Find("PauseActions"),"pause to main");
  yield return Tap(Center("CloseSettings"));
- g.ResetRun();yield return null;yield return null;yield return Tap(Center("Settings"));Check(g.TitleSettingsOpen && Mathf.Abs(fx.value-.5f)<.04f && !GameObject.Find("VibrationOff") && Mathf.Abs(bgm.value-.5f)<.04f,"settings retained");
+ g.ResetRun();yield return null;yield return null;yield return Tap(Center("Settings"));Check(g.TitleSettingsOpen && !GameObject.Find("SoundOff") && !GameObject.Find("MusicOff"),"settings retained");
  KeyDown(Key.A);yield return null;yield return null;Release();yield return null;Check(g.TitleSettingsOpen && g.State==GameState.Ready,"settings block start");
  yield return Tap(Center("CloseSettings"));yield return null;
+ g.ResetRun();g.StartRun();yield return null;yield return null;
+ var hud=Object.FindAnyObjectByType<HonkHUD>();var canvasT=hud.GetComponentInChildren<Canvas>().transform;var tauntT=canvasT.Find("SafeArea/TauntingGoose").gameObject;var barT=(RectTransform)canvasT.Find("SafeArea/DistanceBar");var face=(RectTransform)barT.Find("FarmerFace");
+ var dist=typeof(GameManager).GetProperty("Distance");
+ c.sprintChance=0;c.gooseLaneChangeInterval=999;g.ResetRun();g.StartRun();yield return null;
+ Check(!barT.Find("Fill") && !barT.GetComponent<UnityEngine.UI.Image>(),"gauge has no inner bar");
+ System.Func<float> Len=()=>{float s=0;foreach(Transform x in barT)if(x.name=="Band")s+=((RectTransform)x).sizeDelta.x-((RectTransform)x).sizeDelta.y;return s;};
+ var gooseFaceT=(RectTransform)barT.Find("GooseFace");
+ System.Func<float> Gap=()=>gooseFaceT.anchoredPosition.x-face.anchoredPosition.x;
+ for(int i=0;i<90;i++){dist.SetValue(g,50f);yield return null;}
+ float wide=Gap(),fMin=9999,fMax=-9999,gMin=9999,gMax=-9999;
+ for(int i=0;i<90;i++){dist.SetValue(g,50f);yield return null;fMin=Mathf.Min(fMin,face.anchoredPosition.x);fMax=Mathf.Max(fMax,face.anchoredPosition.x);gMin=Mathf.Min(gMin,gooseFaceT.anchoredPosition.x);gMax=Mathf.Max(gMax,gooseFaceT.anchoredPosition.x);}
+ Snap("chase_far.png");
+ Check(!barT.Find("Band") && fMax-fMin>20 && gMax-gMin>20,"both runners surge "+(fMax-fMin)+" "+(gMax-gMin));
+ for(int i=0;i<12;i++){dist.SetValue(g,12f);yield return null;}
+ Check(barT.GetComponentsInChildren<RectTransform>().Any(x=>x.name=="Wind"),"wind while closing");Snap("chase_closing.png");
+ for(int i=0;i<90;i++){dist.SetValue(g,8f);yield return null;}
+ float near=Gap();Snap("chase_near.png");
+ Check(wide>near+200,"gap follows distance "+near+" "+wide);
+ g.ResetRun();g.StartRun();yield return null;
+ a.ApplyCorn(0);for(int i=0;i<30;i++)yield return null;
+ int misses=0;System.Action count=()=>misses++;it.OnMiss+=count;
+ it.UseSlot(0);yield return new WaitForSeconds(.9f);
+ Check(misses==1 && tauntT.activeSelf && !it.Locked && !a.IsSlowed,"net miss taunts "+misses);Snap("taunt.png");yield return new WaitForSeconds(.12f);Snap("taunt2.png");
+ yield return new WaitForSeconds(1.7f);Check(!tauntT.activeSelf,"taunt ends");
+ it.UseSlot(1);yield return null;Check(misses==1 && !tauntT.activeSelf && canvasT.Find("SafeArea/StartledGoose").gameObject.activeSelf,"megaphone no taunt");
+ g.ResetRun();g.StartRun();yield return null;it.UseSlot(0);yield return new WaitForSeconds(.9f);Check(misses==1 && !tauntT.activeSelf && a.IsSlowed,"net hit no taunt");
+ it.OnMiss-=count;
+ g.ResetRun();yield return null;yield return null;
+ g.StartRun();yield return null;yield return null;
+ var mis=canvasT.Find("SafeArea/FarmerMishap").gameObject;var react=canvasT.Find("SafeArea/StartledGoose").gameObject;
+ System.Func<GameObject,string> Art=o=>o.GetComponentInChildren<UnityEngine.UI.Image>().sprite.texture.name;
+ foreach(var kind in new[]{(t.cart,"farmer_dizzy","m_cart"),(t.mudPuddle,"farmer_mud","m_mud"),(t.featherPile,"farmer_feathers","m_feather")}){
+ g.ResetRun();g.StartRun();yield return null;Call(t,"SpawnObstacle",kind.Item1,2,f.transform.position.z+.2f);
+ for(int i=0;i<40 && !mis.activeSelf;i++)yield return null;yield return new WaitForSeconds(.25f);
+ Check(mis.activeSelf && Art(mis)==kind.Item2,kind.Item3+" "+(mis.activeSelf?Art(mis):"hidden"));Snap(kind.Item3+".png");
+ yield return new WaitForSeconds(1.1f);Check(!mis.activeSelf,kind.Item3+" ends");}
+ g.ResetRun();g.StartRun();yield return null;it.UseSlot(0);yield return new WaitForSeconds(1f);Check(react.activeSelf && Art(react)=="goose_caught","net reaction");Snap("r_net.png");
+ g.ResetRun();g.StartRun();yield return null;it.UseSlot(2);yield return new WaitForSeconds(1f);Check(react.activeSelf && Art(react)=="goose_corn","corn reaction");Snap("r_corn.png");
+ g.ResetRun();g.StartRun();yield return null;it.UseSlot(1);yield return new WaitForSeconds(.45f);Check(react.activeSelf && Art(react)=="goose_surprised","megaphone reaction");Snap("r_mega.png");
+ yield return new WaitForSeconds(1f);Check(!react.activeSelf,"reaction ends");
+ g.ResetRun();g.StartRun();c.sprintChance=1;c.sprintInterval=.2f;g.ResetRun();g.StartRun();yield return new WaitForSeconds(.75f);Snap("r_sprint.png");c.sprintChance=0;c.sprintInterval=4;
+ g.ResetRun();g.StartRun();yield return null;dist.SetValue(g,0f);yield return null;yield return null;Snap("r_caught.png");
+ g.ResetRun();g.StartRun();yield return null;dist.SetValue(g,65f);yield return null;yield return null;Snap("r_escaped.png");Check(g.State==GameState.Escaped,"escaped");
+ g.ResetRun();yield return null;yield return null;
  Debug.Log("TEST DONE "+failures);
  SessionState.SetBool("QuitTest",true);
  yield return Tap(Center("ExitGame"));yield return null;
