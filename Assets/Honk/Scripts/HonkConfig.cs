@@ -37,6 +37,8 @@ namespace Honk
         [Header("거위 전력 질주")]
         [Tooltip("질주 게이지가 비었다가 다 차는 시간(초)")]
         [Min(0.1f)] public float sprintInterval = 3.5f;
+        [Tooltip("거위가 이 거리 이상 멀어지면 전력 질주 게이지가 차지 않는다.")]
+        [Min(0f)] public float sprintMaxDistance = 50f;
         [Header("초보자 보호시간")]
         [Tooltip("조작이 시작된 뒤의 보호시간(초). 이 동안은 질주 게이지·무피격 가속·함정 가속이 없고 거위가 느리다.")]
         [Min(0f)] public float protectTime = 15f;
@@ -131,7 +133,7 @@ namespace Honk
         [Tooltip("추격 거리가 이 값을 넘으면 아이템 지속 시간이 늘기 시작한다. 놓치는 거리에서 최대")]
         public float rubberBandStart = 55f;
         [Tooltip("놓치기 직전의 최대 증가 비율. 0.5면 1.5배, 0이면 끔")]
-        [Min(0f)] public float rubberBandBonus = 0.5f;
+        [Min(0f)] public float rubberBandBonus = 1f;
 
         [Header("아이템 공통")]
         public int startingCharges = 1;

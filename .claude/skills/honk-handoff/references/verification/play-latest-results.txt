@@ -9,7 +9,7 @@ TEST PASS start aligned 263.5511 263.5511 376.4489 376.4489
 TEST PASS start above small buttons
 TEST PASS honking
 TEST PASS loading shows
-TEST PASS loading fills 355.8519 754
+TEST PASS loading fills 355.4749 754
 TEST KEY True True False False Playing True
 TEST PASS start button starts
 TEST PASS grass alternates Grass2,Grass1,Grass2,Grass1,Grass2,Grass1,Grass2,Grass1
@@ -43,8 +43,8 @@ TEST PASS corn hit
 TEST PASS home reset
 TEST PASS red hit
 TEST PASS no boost when close 2
-TEST PASS boost at the edge 3
-TEST PASS half boost 1.25
+TEST PASS boost at the edge 4
+TEST PASS half boost 1.5
 TEST PASS slot glow during getaway
 TEST PASS key hints during getaway
 TEST PASS slot glow ends
@@ -105,13 +105,16 @@ TEST PASS comic auto third
 TEST PASS comic auto ends
 TEST PASS gauge fills after delay
 TEST PASS first sprint after delay
+TEST PASS far sprint settings
+TEST PASS no sprint when far
+TEST PASS sprint returns when closer
 TEST PASS protect settings
 TEST PASS slower while protected 11.0675
 TEST PASS no hurdle bonus while protected
 TEST PASS full speed after protection 12.1735
 TEST PASS hit 1 goose speed 5.536
-TEST PASS hit 2 goose speed 5.536
-TEST PASS hit 3 goose speed 5.53625
+TEST PASS hit 2 goose speed 5.53625
+TEST PASS hit 3 goose speed 5.536
 TEST PASS hit 4 goose speed 11.072
 TEST PASS farmer jumps the apple box
 TEST PASS close farmer ends protection
@@ -137,10 +140,10 @@ TEST PASS old goose hidden
 TEST PASS wing beats + fold 114.9682
 TEST PASS run stays in place 0
 TEST PASS jump 2.899695
-TEST MESH z -0.2614822 -0.2613029 bounds -0.3228302 -0.3228302 root mixamorig:Hips anim (0.00, 0.00, -0.60)
-TEST PASS mesh stays in place 0.0001792908
-TEST VIEW baked z -0.2822495 1.471252 bounds z -0.4925995 1.690125 visual 54.06323 root 54.06323 visualrot (0.00, 0.00, 8.58)
-TEST VIEW baked z -0.121994 1.596935 bounds z -0.3858185 1.844215 visual 54.56153 root 54.56153 visualrot (0.00, 0.00, 358.15)
+TEST MESH z -0.3003693 -0.3000717 bounds -0.339756 -0.339756 root mixamorig:Hips anim (0.00, 0.00, -0.60)
+TEST PASS mesh stays in place 0.0002975464
+TEST VIEW baked z -1.127949 0.6648674 bounds z -1.429131 0.8666077 visual 54.06323 root 54.06323 visualrot (0.00, 0.00, 353.55)
+TEST VIEW baked z -0.9605064 0.8106956 bounds z -1.25938 0.9743004 visual 54.56153 root 54.56153 visualrot (0.00, 0.00, 0.03)
 TEST PASS wing steady while paused 0
 TEST PASS speed 5.75
 TEST PASS speed 22
@@ -173,9 +176,9 @@ TEST PASS pause to main
 TEST PASS settings retained
 TEST PASS settings block start
 TEST PASS gauge has no inner bar
-TEST PASS both runners surge 73.57011 77.03003
+TEST PASS both runners surge 81.12781 81.94006
 TEST PASS wind while closing
-TEST PASS gap follows distance 157.5904 410.2664
+TEST PASS gap follows distance 108.943 399.6172
 TEST PASS net miss taunts 1
 TEST PASS taunt ends
 TEST PASS megaphone no taunt
@@ -211,21 +214,25 @@ TEST PASS rudolph applied
 TEST PASS skin wraps to default
 TEST PASS santa applied
 TEST PASS map ground Sand Sand
-TEST INFO map0 trees 24 barns 4 boxes 21 tree AppleTreeScenery (0.57, 0.65, 0.58) y -497.58 barn (1.14, 0.97, 1.26) y -497.25 box (0.12, 0.14, 0.15) y -497.66 snow False
+TEST INFO map0 trees 27 barns 4 boxes 10 tree AppleTreeScenery (8.35, 7.46, 6.52) y 0.00 barn (1.14, 0.97, 1.26) y -497.24 box (1.76, 1.38, 1.71) y 0.00 snow False
 TEST PASS scenery placed 0
 TEST PASS road edge 0
 TEST PASS map run starts 0
 TEST PASS map ground Autumn_ground Autumn_ground
-TEST INFO map1 trees 27 barns 4 boxes 12 tree AppleTreeScenery (0.65, 0.74, 0.66) y -498.65 barn (14.29, 7.50, 13.93) y 0.00 box (0.14, 0.15, 0.16) y -498.29 snow False
+TEST INFO map1 trees 29 barns 4 boxes 17 tree AppleTreeScenery (8.91, 8.48, 6.27) y 0.00 barn (1.14, 0.97, 1.26) y -497.06 box (1.31, 1.24, 1.24) y 0.00 snow False
 TEST PASS scenery placed 1
 TEST PASS road edge 1
 TEST PASS map run starts 1
 TEST PASS map ground Christmas_ground Christmas_ground
-TEST INFO map2 trees 30 barns 4 boxes 22 tree AppleTree_ChristmasScenery (0.48, 0.75, 0.68) y -500.82 barn (14.29, 7.50, 13.93) y 0.00 box (1.37, 1.38, 1.37) y 0.00 snow True
+TEST INFO map2 trees 32 barns 4 boxes 22 tree AppleTree_ChristmasScenery (0.49, 0.81, 0.71) y -498.05 barn (1.14, 0.97, 1.26) y -497.06 box (0.12, 0.14, 0.14) y -498.12 snow True
 TEST PASS scenery placed 2
 TEST PASS road edge 2
 TEST PASS map run starts 2
 TEST PASS map wraps to default
+TEST PASS drag turns preview 33.2939 285.2939
+TEST PASS preview stays where dragged
+TEST PASS preview receives pointer Preview
+TEST PASS new tab swings again 54.91866 54.95726
 TEST PASS wardrobe closes
 TEST PASS menu runners move
 TEST PASS map 0 obstacles
@@ -238,9 +245,9 @@ TEST INFO prop HayBale(Clone) size (2.03, 1.50, 1.68) y 0.00
 TEST PASS prop size HayBale(Clone)
 TEST INFO prop AppleBox(Clone) size (1.50, 1.50, 1.41) y 0.00
 TEST PASS prop size AppleBox(Clone)
-TEST INFO prop CornPickup(Clone) size (1.20, 1.61, 1.20) y 0.01
+TEST INFO prop CornPickup(Clone) size (1.20, 1.89, 1.20) y 0.01
 TEST PASS prop size CornPickup(Clone)
-TEST INFO prop MegaphonePickup(Clone) size (1.27, 1.59, 1.58) y 0.01
+TEST INFO prop MegaphonePickup(Clone) size (1.27, 1.61, 1.58) y 0.01
 TEST PASS prop size MegaphonePickup(Clone)
 TEST INFO tex HayBale(Clone) MillHeap_tex
 TEST PASS prop textured HayBale(Clone)

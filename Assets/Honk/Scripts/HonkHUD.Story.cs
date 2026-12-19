@@ -339,6 +339,9 @@ namespace Honk
             }
 
             wardrobeView = Art("Preview", panel, "");
+            // 캐릭터는 좌우로 끌어 돌려 볼 수 있다. 한 번 끌면 저절로 흔들리던 것은 멈춘다.
+            wardrobeView.raycastTarget = true;
+            wardrobeView.gameObject.AddComponent<HonkDragRotate>().Dragged = TurnPreview;
             Region(wardrobeView.rectTransform, 160f / 720f, 372f / 1280f, 400f / 720f, 520f / 1280f);
 
             for (int side = -1; side <= 1; side += 2)
@@ -426,6 +429,7 @@ namespace Honk
             previewHolder.transform.SetParent(previewPivot, false);
             mapChunks.Clear();
             previewPivot.localRotation = Quaternion.identity;
+            previewTurned = false;
             if (map)
             {
                 BuildMapPreview();
@@ -491,12 +495,22 @@ namespace Honk
             wardrobeView.texture = previewTexture;
         }
 
+        bool previewTurned;
+
+        // 화면 높이만큼 끌면 한 바퀴 반. 오른쪽으로 끌면 앞면이 오른쪽으로 돈다.
+        void TurnPreview(float drag)
+        {
+            if (wardrobeKind == 2 || !previewPivot) return;
+            previewTurned = true;
+            previewPivot.Rotate(0f, -drag * 540f, 0f, Space.Self);
+        }
+
         void UpdateWardrobe()
         {
             if (!wardrobe.activeSelf) return;
             if (game.State != GameState.Ready || game.TitleSettingsOpen) CloseWardrobe();
             else if (wardrobeKind == 2) ScrollMapPreview();
-            else previewPivot.localRotation = Quaternion.Euler(0f, Mathf.Sin(Time.unscaledTime * 0.9f) * 55f, 0f);
+            else if (!previewTurned) previewPivot.localRotation = Quaternion.Euler(0f, Mathf.Sin(Time.unscaledTime * 0.9f) * 55f, 0f);
         }
 
         void OnDestroy()

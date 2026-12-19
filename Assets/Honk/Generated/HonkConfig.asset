@@ -25,6 +25,7 @@ MonoBehaviour:
   breakawayDelay: 5
   breakawayLead: 5.5
   sprintInterval: 3.5
+  sprintMaxDistance: 50
   protectTime: 15
   protectEndDistance: 3
   protectSpeedScale: 0.93
@@ -65,7 +66,7 @@ MonoBehaviour:
   cornLureTime: 2.5
   cornCooldown: 1
   rubberBandStart: 55
-  rubberBandBonus: 0.5
+  rubberBandBonus: 1
   startingCharges: 1
   maxCharges: 3
   projectileFlightTime: 0.6

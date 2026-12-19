@@ -186,6 +186,12 @@ namespace Honk
         {
             if (game.Escaping || config.sprintChance <= 0f || IsSprinting || Protected || Fleeing || IsStunned || IsSlowed ||
                 IsEating || Time.time < lureUntil || game.items.Locked) return;
+            // 이미 멀리 달아났으면 질주하지 않는다.
+            if (game.Distance >= config.sprintMaxDistance)
+            {
+                sprintCharge = 0f;
+                return;
+            }
             sprintCharge += dt / config.sprintInterval;
             if (sprintCharge < 1f) return;
             sprintCharge = 0f;

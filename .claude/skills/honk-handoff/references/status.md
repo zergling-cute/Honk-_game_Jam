@@ -95,7 +95,7 @@ Unity `6000.3.9f1`, URP `17.3.0`, Input System `1.18.0`, uGUI. 아래 C# 파일�
 | 2 확성기 | 즉시 0.75초 스턴, 개별 대기 6초 |
 | 3 옥수수 | 거위를 한 차선만 당겨 2.5초 유인, 먹기 0.5초, 개별 대기 1초 |
 | 초보자 보호시간 | 조작 시작 뒤 15초(`protectTime`). 거리 3 이하(잡히기 직전)면 바로 끝나고(`protectEndDistance`) 끝날 때(시간·거리 모두) 거위가 상태를 모두 풀고 거리 32까지 날아간다(`protectFlee*`, 비행 중 아이템 불가). 동안에는 질주·무피격 가속·함정 가속 없음, 거위 기본 속도 0.93배, 처음 3번의 충돌은 넘어진 동안 거위 속도 0.5배 |
-| 막판 아이템 강화 | 추격 거리 55부터 75까지 아이템 지속 시간이 최대 1.5배 (`rubberBandStart`·`rubberBandBonus`) |
+| 막판 아이템 강화 | 추격 거리 55부터 75까지 아이템 지속 시간이 최대 2배 (`rubberBandStart`·`rubberBandBonus`) |
 | 시작 연출 중 버튼 | 아이템 버튼 테두리가 반짝인다 (`HonkHUD.UpdateSlotGlows`) |
 | 끝 연출 | 놓침 2.4+0.6초, 잡음 1.3+1.2초, 결과 그림 1초 뒤 팝업 |
 
@@ -106,6 +106,10 @@ Unity `6000.3.9f1`, URP `17.3.0`, Input System `1.18.0`, uGUI. 아래 C# 파일�
 ## 메인 화면 움직임
 
 `Title/TitleBackgroundClean.png`(원본에서 농부·거위·먼지만 팀원 배경으로 메운 그림) 위에 `MenuFarmer`·`MenuGoose`·`MenuDust*`를 원래 좌표에 얹고 `HonkHUD.AnimateRunners`가 살짝 움직인다. 원본 `TitleBackground.png`는 그대로 둔다.
+
+## 먼 거리 질주 차단과 옷장 회전
+
+거리 50 이상이면 거위 질주 게이지가 차지 않는다(`sprintMaxDistance`). 옷장 캐릭터는 좌우로 끌어 돌려 본다(`HonkDragRotate`).
 
 ## 조작 안내
 
