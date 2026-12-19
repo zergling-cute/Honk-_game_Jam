@@ -27,10 +27,10 @@ MonoBehaviour:
     overrideCollider: 0
     colliderSize: {x: 1.7, y: 1, z: 1}
   hayBale:
-    prefab: {fileID: 0}
-    positionOffset: {x: 0, y: 0, z: 0}
+    prefab: {fileID: 5514386962430601452, guid: 602d85432d243594dabbb534aba25439, type: 3}
+    positionOffset: {x: -0, y: -0, z: -0}
     rotationOffset: {x: 0, y: 0, z: 0}
-    scale: 1
+    scale: 0.5592867
     overrideCollider: 0
     colliderSize: {x: 1.7, y: 1, z: 1}
   cart:
@@ -95,17 +95,17 @@ MonoBehaviour:
     overrideCollider: 0
     colliderSize: {x: 1.7, y: 1, z: 1}
   megaphonePickup:
-    prefab: {fileID: 0}
-    positionOffset: {x: 0, y: 0, z: 0}
+    prefab: {fileID: 2395589052753055635, guid: 58c16f0e7c5525c4b96a56e8091d57dc, type: 3}
+    positionOffset: {x: 0.16439475, y: -0.46713662, z: -0.16930941}
     rotationOffset: {x: 0, y: 0, z: 0}
-    scale: 1
+    scale: 0.3960736
     overrideCollider: 0
     colliderSize: {x: 1.7, y: 1, z: 1}
   cornPickup:
-    prefab: {fileID: 0}
-    positionOffset: {x: 0, y: 0, z: 0}
+    prefab: {fileID: 6439877268726628906, guid: d61455f690d1ba8419cfdc91e793e273, type: 3}
+    positionOffset: {x: -0, y: -0.49999997, z: -0}
     rotationOffset: {x: 0, y: 0, z: 0}
-    scale: 1
+    scale: 0.39370078
     overrideCollider: 0
     colliderSize: {x: 1.7, y: 1, z: 1}
   netProjectile:
@@ -123,10 +123,10 @@ MonoBehaviour:
     overrideCollider: 0
     colliderSize: {x: 1.7, y: 1, z: 1}
   cornProjectile:
-    prefab: {fileID: 0}
-    positionOffset: {x: 0, y: 0, z: 0}
+    prefab: {fileID: 6439877268726628906, guid: d61455f690d1ba8419cfdc91e793e273, type: 3}
+    positionOffset: {x: -0, y: -0.4, z: -0}
     rotationOffset: {x: 0, y: 0, z: 0}
-    scale: 1
+    scale: 0.31496063
     overrideCollider: 0
     colliderSize: {x: 1.7, y: 1, z: 1}
   speedParam: Speed

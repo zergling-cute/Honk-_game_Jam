@@ -49,7 +49,9 @@ namespace Honk.EditorTools
                         return;
                     }
                 }
-                foreach (var name in Names)
+                var all = new System.Collections.Generic.List<string>(Names);
+                all.AddRange(PropNames);
+                foreach (var name in all)
                 {
                     if (!AssetDatabase.LoadAssetAtPath<GameObject>(Dir + "/" + name + ".fbx")) continue;
                     var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(name));
@@ -107,6 +109,10 @@ namespace Honk.EditorTools
                     slot.rotationOffset = Vector3.zero;
                     report += " · " + name + " " + bounds.size.ToString("0.##") + " → 키 " + Heights[i] + "m (배율 " + scale.ToString("0.##") + ")";
                 }
+                // 장애물과 아이템 모델 (같은 폴더에 HayBale / Corn / Megaphone .fbx + .png)
+                report += SetupProp("HayBale", 1.05f, false, new[] { art.hayBale }, new[] { 1f });
+                report += SetupProp("Corn", 1f, true, new[] { art.cornPickup, art.cornProjectile }, new[] { 1f, 0.8f });
+                report += SetupProp("Megaphone", 0.95f, true, new[] { art.megaphonePickup }, new[] { 1f });
                 report += SetupVariants();
                 EditorUtility.SetDirty(art);
                 AssetDatabase.SaveAssets();
@@ -117,6 +123,33 @@ namespace Honk.EditorTools
             {
                 Debug.LogError("[Honk] 배경 모델 설정 중 오류: " + e);
             }
+        }
+
+        static readonly string[] PropNames = { "HayBale", "Corn", "Megaphone" };
+
+        /// <summary>
+        /// 장애물이나 아이템 모델 하나를 연결한다. centered = 모델 한가운데가 놓는 자리에 오게(떠서 도는 아이템),
+        /// 아니면 바닥 가운데가 놓는 자리에 오게(땅에 놓이는 장애물). 칸마다 크기 배율(factors)을 따로 줄 수 있다.
+        /// </summary>
+        static string SetupProp(string name, float height, bool centered, ModelSlot[] slots, float[] factors)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(Dir + "/" + name + ".fbx");
+            if (!model) return "";
+            var material = EnsureMaterial(name);
+            var prefab = BuildPrefab(name, model, material, out Bounds bounds);
+            if (!prefab) return "";
+            float scale = bounds.size.y < 0.0001f ? 1f : height / bounds.size.y;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                float s = scale * factors[i];
+                slots[i].prefab = prefab;
+                slots[i].scale = s;
+                slots[i].positionOffset = centered
+                    ? -bounds.center * s
+                    : new Vector3(-bounds.center.x * s, -bounds.min.y * s, -bounds.center.z * s);
+                slots[i].rotationOffset = Vector3.zero;
+            }
+            return " · " + name + " " + bounds.size.ToString("0.##") + " → 키 " + height + "m";
         }
 
         /// <summary>
