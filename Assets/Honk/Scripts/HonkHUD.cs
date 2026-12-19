@@ -1064,8 +1064,13 @@ namespace Honk
             startPanel = start.gameObject;
             titleFade = startPanel.AddComponent<CanvasGroup>();
             AddImage(start, new Color32(30, 49, 63, 255), null, false);
-            titleArt = Picture("MainArt", start, "TitleBackground", 9f / 16f, BleedScale);
+            titleArt = Picture("MainArt", start, "TitleBackgroundClean", 9f / 16f, BleedScale);
             var art = titleArt.rectTransform;
+            // 배경에서 떼어 낸 농부·거위·먼지를 원래 자리에 얹는다. 좌표는 1080x1920 원본의 왼쪽 위 기준.
+            menuDust[0] = Runner(art, "MenuDustFarmer", 18, 1210, 232, 103, new Vector2(1f, 0f));
+            menuDust[1] = Runner(art, "MenuDustGoose", 511, 1197, 137, 121, new Vector2(1f, 0f));
+            menuFarmer = Runner(art, "MenuFarmer", 71, 775, 432, 559, new Vector2(0.5f, 0f)).rectTransform;
+            menuGoose = Runner(art, "MenuGoose", 614, 905, 338, 406, new Vector2(0.5f, 0f)).rectTransform;
             // The logo waits without the goose; it pops up behind the sign on the honk.
             var logo = Layer("Logo", art, "TitleLogo");
             Region(logo.rectTransform, 28f / 941f, 80f / 1670f, 883f / 941f, 589f / 1670f);
@@ -1166,6 +1171,38 @@ namespace Honk
                 640f + 18f * Mathf.Abs(Mathf.Sin(t * 14f)));
         }
 
+        RectTransform menuFarmer, menuGoose;
+        readonly RawImage[] menuDust = new RawImage[2];
+
+        static RawImage Runner(RectTransform art, string asset, float x, float y, float width, float height, Vector2 pivot)
+        {
+            var image = Layer(asset, art, asset);
+            Region(image.rectTransform, x / 1080f, y / 1920f, width / 1080f, height / 1920f);
+            image.rectTransform.pivot = pivot;
+            return image;
+        }
+
+        // 제자리에서 살짝 왔다 갔다 하며 통통 뛴다. 거위는 반 박자 늦게 움직여 쫓기는 느낌을 준다.
+        void AnimateRunners()
+        {
+            float now = Time.unscaledTime;
+            float unit = titleArt.rectTransform.rect.width / 1080f;
+            float farmerX = Mathf.Sin(now * 1.7f) * 10f, gooseX = Mathf.Sin(now * 1.7f - 0.9f) * 12f;
+            menuFarmer.anchoredPosition = new Vector2(farmerX, Mathf.Abs(Mathf.Sin(now * 8f)) * 4f) * unit;
+            menuFarmer.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 1.7f) * -1.2f);
+            menuGoose.anchoredPosition = new Vector2(gooseX, Mathf.Abs(Mathf.Sin(now * 10f)) * 5f) * unit;
+            menuGoose.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 1.7f - 0.9f) * -1.5f);
+            for (int i = 0; i < menuDust.Length; i++)
+            {
+                // 먼지는 뒤로 밀려나며 커지다가 사라지기를 반복한다.
+                float p = Mathf.Repeat(now * 1.15f + i * 0.45f, 1f);
+                var dust = menuDust[i].rectTransform;
+                dust.anchoredPosition = new Vector2((i == 0 ? farmerX : gooseX) - p * 26f, p * 6f) * unit;
+                dust.localScale = Vector3.one * Mathf.Lerp(0.7f, 1.2f, p);
+                menuDust[i].color = new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Min(p * 6f, (1f - p) * 2.2f)));
+            }
+        }
+
         static RawImage Layer(string name, RectTransform parent, string asset)
         {
             var image = NewRect(name, parent).gameObject.AddComponent<RawImage>();
@@ -1255,6 +1292,7 @@ namespace Honk
         void UpdateTitle()
         {
             titleArt.gameObject.SetActive(!game.TitleSettingsOpen);
+            AnimateRunners();
             float t = game.IntroTime;
             titleFade.blocksRaycasts = game.State == GameState.Ready;
             titleFade.alpha = 1f - Mathf.SmoothStep(0, 1, (t - (GameManager.IntroDuration - 0.25f)) / 0.25f);

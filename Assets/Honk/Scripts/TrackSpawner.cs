@@ -75,6 +75,7 @@ namespace Honk
                 ApplyMap();
             }
             if (mudPuddle && mudPuddle.visual) StyleMud(mudPuddle.visual.Find("Mud"));
+            BuildAppleBox();
             if (cart && cart.visual) StyleCart(cart.visual);
             StyleJumpObstacles();
             spawnRoot = new GameObject("Spawned Track").transform;
@@ -101,29 +102,27 @@ namespace Honk
                 }
         }
 
-        Obstacle appleCrate;
+        Obstacle appleBox;
 
-        // 점프 장애물: 건초 자리는 밀더미, 거기에 사과 상자를 하나 더한다. 점프 높이(1.6)보다 낮게 맞춘다.
+        // 기본 맵의 큰 장애물. 수레를 복제해 판정(점프 불가, 거위는 넘음)은 그대로 두고 모양만 사과 상자로 바꾼다.
+        // StyleCart가 수레 모양을 붙이기 전에 복제해야 한다.
+        void BuildAppleBox()
+        {
+            var box = Resources.Load<GameObject>("Maps/Scenery/AppleBoxScenery");
+            if (!box || !cart || !cart.visual) return;
+            appleBox = Instantiate(cart, cart.transform.parent);
+            appleBox.name = "AppleBox";
+            foreach (Transform old in appleBox.visual) old.gameObject.SetActive(false);
+            var crate = Instantiate(box, appleBox.visual, false);
+            crate.transform.localScale = box.transform.localScale * 0.75f; // 수레 높이(약 1.9), 레인 2.5 안
+            foreach (var c in crate.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+        }
+
+        // 점프 장애물: 건초 자리는 밀더미. 점프 높이(1.6)보다 낮게 맞춘다.
         void StyleJumpObstacles()
         {
             if (!hayBale || !hayBale.visual) return;
-            appleCrate = Instantiate(hayBale, hayBale.transform.parent);
-            appleCrate.name = "AppleCrate";
             float width = config.laneWidth * 0.92f; // 옆 레인을 넘지 않는 선
-
-            var box = Resources.Load<GameObject>("Maps/Scenery/AppleBoxScenery");
-            if (box)
-            {
-                foreach (Transform old in appleCrate.visual) old.gameObject.SetActive(false);
-                var crate = Instantiate(box, appleCrate.visual, false);
-                crate.transform.localScale = box.transform.localScale * 0.5f; // 폭 약 1.3 (레인 2.5)
-                foreach (var c in crate.GetComponentsInChildren<Collider>(true)) c.enabled = false;
-            }
-            else
-            {
-                Destroy(appleCrate.gameObject);
-                appleCrate = null;
-            }
 
             if (Resources.Load<GameObject>("Props/MillHeap"))
             {
@@ -427,8 +426,9 @@ namespace Honk
         Obstacle PickObstacle()
         {
             float r = Random.value;
-            if (r < config.jumpWeight) return appleCrate && Random.value < 0.5f ? appleCrate : hayBale;
-            if (r < config.jumpWeight + config.blockWeight) return cart;
+            if (r < config.jumpWeight) return hayBale;
+            // 기본 맵은 수레 자리에 사과 상자, 나머지 맵은 수레.
+            if (r < config.jumpWeight + config.blockWeight) return appleBox && HonkSkins.MapSelected == 0 ? appleBox : cart;
             return mudPuddle;
         }
 

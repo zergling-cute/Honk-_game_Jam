@@ -9,7 +9,7 @@ TEST PASS start aligned 263.5511 263.5511 376.4489 376.4489
 TEST PASS start above small buttons
 TEST PASS honking
 TEST PASS loading shows
-TEST PASS loading fills 356.435 754
+TEST PASS loading fills 357.1897 754
 TEST KEY True True False False Playing True
 TEST PASS start button starts
 TEST PASS grass alternates Grass2,Grass1,Grass2,Grass1,Grass2,Grass1,Grass2,Grass1
@@ -178,29 +178,36 @@ TEST PASS rudolph applied
 TEST PASS skin wraps to default
 TEST PASS santa applied
 TEST PASS map ground Sand Sand
-TEST INFO map0 trees 24 barns 4 boxes 22 tree AppleTreeScenery (0.78, 0.88, 0.83) y -497.06 barn (14.29, 7.50, 13.93) y 0.00 box (0.11, 0.13, 0.14) y -497.24 snow False
+TEST INFO map0 trees 22 barns 4 boxes 21 tree AppleTreeScenery (0.74, 0.84, 0.75) y -497.68 barn (14.29, 7.50, 13.93) y 0.00 box (1.35, 1.24, 1.28) y 0.00 snow False
 TEST PASS scenery placed 0
 TEST PASS road edge 0
 TEST PASS map run starts 0
 TEST PASS map ground Autumn_ground Autumn_ground
-TEST INFO map1 trees 24 barns 4 boxes 17 tree AppleTreeScenery (7.32, 6.50, 5.77) y 0.00 barn (1.14, 0.97, 1.26) y -497.09 box (0.14, 0.15, 0.17) y -498.32 snow False
+TEST INFO map1 trees 27 barns 4 boxes 30 tree AppleTreeScenery (0.57, 0.65, 0.58) y -497.18 barn (14.29, 7.50, 13.93) y 0.00 box (0.13, 0.15, 0.16) y -498.97 snow False
 TEST PASS scenery placed 1
 TEST PASS road edge 1
 TEST PASS map run starts 1
 TEST PASS map ground Christmas_ground Christmas_ground
-TEST INFO map2 trees 37 barns 4 boxes 17 tree AppleTree_ChristmasScenery (0.62, 0.90, 0.85) y -499.22 barn (14.29, 7.50, 13.93) y 0.00 box (1.74, 1.38, 1.74) y 0.00 snow True
+TEST INFO map2 trees 34 barns 4 boxes 23 tree AppleTree_ChristmasScenery (6.09, 8.45, 6.09) y 0.00 barn (14.29, 7.50, 13.93) y 0.00 box (1.59, 1.38, 1.59) y 0.00 snow True
 TEST PASS scenery placed 2
 TEST PASS road edge 2
 TEST PASS map run starts 2
 TEST PASS map wraps to default
 TEST PASS wardrobe closes
+TEST PASS menu runners move
+TEST PASS map 0 obstacles
+TEST PASS map 1 obstacles
+TEST PASS map 2 obstacles
+TEST INFO big AppleBox(Clone) (1.91, 1.91, 1.79) y 0.00 kind Block
+TEST PASS apple box big
+TEST INFO big Cart(Clone) (2.18, 1.89, 2.11) y -0.01 kind Block
 TEST INFO prop HayBale(Clone) size (2.03, 1.50, 1.68) y 0.00
 TEST PASS prop size HayBale(Clone)
-TEST INFO prop AppleCrate(Clone) size (1.27, 1.27, 1.19) y 0.00
-TEST PASS prop size AppleCrate(Clone)
-TEST INFO prop CornPickup(Clone) size (1.20, 1.59, 1.20) y 0.01
+TEST INFO prop AppleBox(Clone) size (1.91, 1.91, 1.79) y 0.00
+TEST PASS prop size AppleBox(Clone)
+TEST INFO prop CornPickup(Clone) size (1.20, 1.67, 1.20) y 0.01
 TEST PASS prop size CornPickup(Clone)
-TEST INFO prop MegaphonePickup(Clone) size (1.27, 1.59, 1.58) y 0.01
+TEST INFO prop MegaphonePickup(Clone) size (1.27, 1.62, 1.58) y 0.01
 TEST PASS prop size MegaphonePickup(Clone)
 TEST INFO tex HayBale(Clone) MillHeap_tex
 TEST PASS prop textured HayBale(Clone)
