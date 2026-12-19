@@ -48,9 +48,10 @@ namespace Honk
         RectTransform mishap;
         CanvasGroup mishapFade;
         float surpriseStart, mishapStart;
-        Sprite teasing, laughing, goosePanic, gooseNetted, gooseFed, farmerDizzy, farmerMuddy, farmerFeathered;
+        Sprite teasing, laughing, goosePanic, gooseNetted, gooseFed, farmerDizzy, farmerMuddy;
         readonly Image[] slotImages = new Image[3];
         readonly Image[] slotIcons = new Image[3];
+        readonly RectTransform[] slotGlows = new RectTransform[3];
         readonly Image[] masks = new Image[3];
         readonly Sprite[] icons = new Sprite[3];
         Image[,] pips;
@@ -157,6 +158,7 @@ namespace Honk
                 slotImages[i].color = items.GetCharges((ItemType)i) == 0 ? Disabled : Dark;
                 slotIcons[i].color = new Color(1f, 1f, 1f, items.GetCharges((ItemType)i) == 0 ? 0.35f : 1f);
             }
+            UpdateSlotGlows();
         }
 
         void HandleState(GameState state)
@@ -177,6 +179,89 @@ namespace Honk
             resultPanel.SetActive(false);
             UpdateResult();
             RefreshItems();
+        }
+
+        // 시작 연출로 조작이 막힌 동안 아이템 버튼 테두리를 빛내 눌러 보게 한다.
+        RectTransform BuildSlotGlow(RectTransform slot)
+        {
+            var glow = NewRect("Glow", slot);
+            Stretch(glow);
+            var gold = new Color(1f, 0.9f, 0.3f);
+            var ring = NewRect("Ring", glow);
+            SetAnchors(ring, Vector2.one * -0.09f, Vector2.one * 1.09f);
+            AddImage(ring, gold, RingSprite(), false).raycastTarget = false;
+            var star = StarSprite();
+            for (int i = 0; i < 2; i++)
+            {
+                var spark = NewRect("Spark" + i, glow);
+                Place(spark, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, Vector2.one * 52f);
+                AddImage(spark, Color.white, star, false).raycastTarget = false;
+            }
+            glow.gameObject.SetActive(false);
+            return glow;
+        }
+
+        void UpdateSlotGlows()
+        {
+            float now = Time.unscaledTime;
+            for (int i = 0; i < slotGlows.Length; i++)
+            {
+                var glow = slotGlows[i];
+                bool on = game.Escaping && items.GetCharges((ItemType)i) > 0;
+                glow.gameObject.SetActive(on);
+                if (!on) continue;
+                float pulse = 0.5f + 0.5f * Mathf.Sin(now * 9f);
+                var ring = glow.GetChild(0);
+                ring.localScale = Vector3.one * (1f + 0.04f * pulse);
+                var image = ring.GetComponent<Image>();
+                var color = image.color;
+                color.a = 0.55f + 0.45f * pulse;
+                image.color = color;
+                // 반짝이 두 개가 테두리를 마주 보고 돈다.
+                for (int k = 0; k < 2; k++)
+                {
+                    var spark = (RectTransform)glow.GetChild(1 + k);
+                    float angle = now * 4f + i * 2f + k * Mathf.PI;
+                    spark.anchoredPosition = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 98f;
+                    spark.localScale = Vector3.one * (0.65f + 0.35f * Mathf.Sin(now * 13f + k * 2f));
+                }
+            }
+        }
+
+        // 가운데는 비고 테두리 선 둘레로 빛이 번지는 고리.
+        static Sprite RingSprite()
+        {
+            const int size = 256;
+            float edge = size * 0.5f / 1.18f; // 버튼 바깥 둘레
+            return AlphaSprite(size, (x, y) =>
+            {
+                float d = Mathf.Abs(Mathf.Sqrt(x * x + y * y) - edge);
+                return Mathf.Max(Mathf.Clamp01(7f - d), 0.6f * Mathf.Clamp01(1f - d / 20f));
+            });
+        }
+
+        // 네 갈래 반짝임.
+        static Sprite StarSprite()
+        {
+            const int size = 64;
+            return AlphaSprite(size, (x, y) =>
+            {
+                float u = Mathf.Abs(x) / (size * 0.5f), v = Mathf.Abs(y) / (size * 0.5f);
+                return Mathf.Clamp01((1f - (Mathf.Sqrt(u) + Mathf.Sqrt(v))) * 4f);
+            });
+        }
+
+        // alpha는 그림 가운데를 (0, 0)으로 본 좌표를 받는다.
+        static Sprite AlphaSprite(int size, System.Func<float, float, float> alpha)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha(x + 0.5f - size * 0.5f, y + 0.5f - size * 0.5f));
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), Vector2.one * 0.5f, 100f, 0, SpriteMeshType.FullRect);
         }
 
         void RefreshItems()
@@ -299,11 +384,11 @@ namespace Honk
             popupHourglass = PopupSprite("Hourglass");
             popupCross = PopupSprite("X");
             var root = NewRect("ItemPopup", safeArea);
-            Place(root, new Vector2(0.5f, 0.52f), Vector2.one * 0.5f, Vector2.zero, new Vector2(340f, 170f));
+            Place(root, new Vector2(0.5f, 0.52f), Vector2.one * 0.5f, Vector2.zero, new Vector2(227f, 113f));
             itemPopup = root.gameObject.AddComponent<CanvasGroup>();
             itemPopup.blocksRaycasts = false;
-            popupItem = PopupImage(root, "Item", -82f);
-            popupMark = PopupImage(root, "Mark", 82f);
+            popupItem = PopupImage(root, "Item", -55f);
+            popupMark = PopupImage(root, "Mark", 55f);
             root.gameObject.SetActive(false);
         }
 
@@ -317,7 +402,7 @@ namespace Honk
         Image PopupImage(RectTransform parent, string name, float x)
         {
             var rect = NewRect(name, parent);
-            Place(rect, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(x, 0f), Vector2.one * 170f);
+            Place(rect, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(x, 0f), Vector2.one * 113f);
             var image = AddImage(rect, Color.white, null, false);
             image.raycastTarget = false;
             image.preserveAspect = true;
@@ -516,6 +601,7 @@ namespace Honk
                 mask.fillOrigin = (int)Image.Origin360.Top;
                 mask.fillClockwise = false;
                 mask.raycastTarget = false;
+                slotGlows[i] = BuildSlotGlow(slot);
             }
 
             // 시작 화면 (아무 곳이나 탭하면 시작)
@@ -752,7 +838,6 @@ namespace Honk
 
             farmerDizzy = Sticker("farmer_dizzy");
             farmerMuddy = Sticker("farmer_mud");
-            farmerFeathered = Sticker("farmer_feathers");
             mishap = NewRect("FarmerMishap", safeArea);
             Place(mishap, new Vector2(0f, 0.69f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(360f, 360f));
             mishapFade = mishap.gameObject.AddComponent<CanvasGroup>();
@@ -796,12 +881,9 @@ namespace Honk
             taunt.gameObject.SetActive(false);
         }
 
-        // Feather piles and mud are both slow zones; the template name tells them apart.
         void StartMishap(Obstacle obstacle)
         {
-            var feathers = game.track.featherPile;
-            mishapImage.sprite = obstacle.kind != ObstacleKind.Slow ? farmerDizzy :
-                feathers && obstacle.name.StartsWith(feathers.name) ? farmerFeathered : farmerMuddy;
+            mishapImage.sprite = obstacle.kind == ObstacleKind.Slow ? farmerMuddy : farmerDizzy;
             mishapStart = Time.time;
             mishap.gameObject.SetActive(true);
             shout.gameObject.SetActive(false);

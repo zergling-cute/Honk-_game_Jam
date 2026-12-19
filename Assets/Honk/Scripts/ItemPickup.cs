@@ -13,7 +13,15 @@ namespace Honk
 
         void Awake()
         {
-            if (visual) art = ItemArt.Attach(visual, type, 1.7f);
+            if (!visual) return;
+            // 옥수수와 확성기는 3D 모델로 놓고 돌린다. 투망은 그림을 그대로 쓴다.
+            string model = type == ItemType.Corn ? "CornModel" : type == ItemType.Megaphone ? "MegaphoneModel" : null;
+            if (model != null && Resources.Load<GameObject>("Props/" + model))
+            {
+                foreach (Transform old in visual) old.gameObject.SetActive(false);
+                PropModels.Attach(visual, model, 1.5f, 1.5f, true);
+            }
+            else art = ItemArt.Attach(visual, type, 1.7f);
         }
 
         void OnEnable()

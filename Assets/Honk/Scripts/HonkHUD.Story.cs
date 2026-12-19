@@ -279,10 +279,11 @@ namespace Honk
         // ---------------------------------------------------------------- 옷장(스킨)
 
         GameObject wardrobe;
-        bool wardrobeGoose;
+        int wardrobeKind; // 0 농부, 1 거위, 2 맵
+        readonly System.Collections.Generic.List<Transform> mapChunks = new System.Collections.Generic.List<Transform>();
         RawImage wardrobeView;
         Text wardrobeIndex;
-        readonly Image[] wardrobeTabs = new Image[2];
+        readonly Image[] wardrobeTabs = new Image[3];
         Transform previewStage, previewPivot;
         Camera previewCamera;
         RenderTexture previewTexture;
@@ -304,11 +305,11 @@ namespace Honk
             Piece(panel, "Inner", "PanelInner", 74, 290, 572, 700);
             Piece(panel, "Rim", "PanelRim", 45, 262, 630, 765);
 
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < wardrobeTabs.Length; i++)
             {
-                bool goose = i == 1;
-                var tab = NewRect(goose ? "GooseTab" : "FarmerTab", panel);
-                Region(tab, (208f + i * 160f) / 720f, 212f / 1280f, 144f / 720f, 144f / 1280f);
+                int kind = i;
+                var tab = NewRect(i == 0 ? "FarmerTab" : i == 1 ? "GooseTab" : "MapTab", panel);
+                Region(tab, (140f + i * 148f) / 720f, 212f / 1280f, 144f / 720f, 144f / 1280f);
                 // 바깥 갈색 원이 테두리, 안쪽 원이 선택 색이다.
                 var border = AddImage(tab, new Color32(120, 62, 24, 255), circleSprite, false);
                 var fill = NewRect("Fill", tab);
@@ -321,8 +322,13 @@ namespace Honk
                 button.targetGraphic = border;
                 button.transition = Selectable.Transition.None;
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
-                button.onClick.AddListener(() => { wardrobeGoose = goose; RefreshWardrobe(); });
-                Icon(tab, Sticker(goose ? "gauge_goose" : "gauge_farmer"), 0.5f, goose ? 108f : 120f);
+                button.onClick.AddListener(() => { wardrobeKind = kind; RefreshWardrobe(); });
+                if (i < 2) Icon(tab, Sticker(i == 1 ? "gauge_goose" : "gauge_farmer"), 0.5f, i == 1 ? 108f : 120f);
+                else
+                {
+                    var house = Art("Icon", tab, "Title/HomeIcon").rectTransform;
+                    SetAnchors(house, Vector2.one * 0.22f, Vector2.one * 0.78f);
+                }
             }
 
             wardrobeView = Art("Preview", panel, "");
@@ -371,38 +377,88 @@ namespace Honk
             wardrobe.SetActive(false);
             if (previewCamera) previewCamera.enabled = false;
             if (previewHolder) Destroy(previewHolder);
+            mapChunks.Clear();
         }
 
         void StepSkin(int direction)
         {
-            int count = HonkSkins.Count(wardrobeGoose);
-            HonkSkins.Select(wardrobeGoose, (HonkSkins.Selected(wardrobeGoose) + direction + count) % count);
-            game.ApplySkins();
+            if (wardrobeKind == 2)
+            {
+                int maps = HonkSkins.MapNames.Length;
+                HonkSkins.SelectMap((HonkSkins.MapSelected + direction + maps) % maps);
+                game.ApplyMapSkin();
+            }
+            else
+            {
+                bool goose = wardrobeKind == 1;
+                int count = HonkSkins.Count(goose);
+                HonkSkins.Select(goose, (HonkSkins.Selected(goose) + direction + count) % count);
+                game.ApplySkins();
+            }
             RefreshWardrobe();
         }
 
         void RefreshWardrobe()
         {
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < wardrobeTabs.Length; i++)
             {
-                bool on = (i == 1) == wardrobeGoose;
+                bool on = i == wardrobeKind;
                 wardrobeTabs[i].color = on ? Orange : Cream;
                 wardrobeTabs[i].transform.parent.localScale = Vector3.one * (on ? 1.1f : 0.9f);
             }
-            wardrobeIndex.text = (HonkSkins.Selected(wardrobeGoose) + 1) + "/" + HonkSkins.Count(wardrobeGoose);
+            bool map = wardrobeKind == 2, goose = wardrobeKind == 1;
+            wardrobeIndex.text = map ? (HonkSkins.MapSelected + 1) + "/" + HonkSkins.MapNames.Length :
+                (HonkSkins.Selected(goose) + 1) + "/" + HonkSkins.Count(goose);
+            previewCamera.backgroundColor = map ? new Color32(158, 216, 245, 255) : new Color32(255, 232, 186, 255);
 
             // 게임과 같은 모델을 따로 만들어 세운다.
             if (previewHolder) Destroy(previewHolder);
             previewHolder = new GameObject("Holder");
             previewHolder.transform.SetParent(previewPivot, false);
-            if (wardrobeGoose) GooseModel.Attach(previewHolder.transform);
+            mapChunks.Clear();
+            previewPivot.localRotation = Quaternion.identity;
+            if (map)
+            {
+                BuildMapPreview();
+                return;
+            }
+            if (goose) GooseModel.Attach(previewHolder.transform);
             else
             {
                 FarmerModel.Attach(previewHolder.transform);
                 // 게임에서는 크게 쓰지만 미리보기 창에는 다 들어오게 줄인다.
                 previewHolder.transform.localScale = Vector3.one * (3.35f / FarmerModel.Scale);
             }
-            HonkSkins.Apply(previewHolder.transform, wardrobeGoose);
+            HonkSkins.Apply(previewHolder.transform, goose);
+        }
+
+        // 실제 길 조각을 작게 이어 놓고 달릴 때처럼 흘려보낸다.
+        void BuildMapPreview()
+        {
+            var stage = previewHolder.transform;
+            stage.localPosition = new Vector3(0f, 0.25f, 2.2f);
+            stage.localRotation = Quaternion.Euler(-22f, 180f, 0f); // 게임 카메라처럼 내려다보이게
+            stage.localScale = Vector3.one * 0.08f; // 레인 폭이 넓은 만큼 팀원 빌드(0.1)보다 작게
+            float length = game.track.ChunkLength;
+            for (int i = 0; i < 7; i++)
+            {
+                var chunk = game.track.MakePreviewChunk(stage, i).transform;
+                chunk.localPosition = new Vector3(0f, 0f, (i - 1) * length);
+                mapChunks.Add(chunk);
+            }
+        }
+
+        void ScrollMapPreview()
+        {
+            float length = game.track.ChunkLength;
+            float step = config.farmerSpeed * Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            foreach (var chunk in mapChunks)
+            {
+                var p = chunk.localPosition;
+                p.z -= step;
+                if (p.z < -1.5f * length) p.z += length * mapChunks.Count;
+                chunk.localPosition = p;
+            }
         }
 
         void EnsurePreview()
@@ -430,6 +486,7 @@ namespace Honk
         {
             if (!wardrobe.activeSelf) return;
             if (game.State != GameState.Ready || game.TitleSettingsOpen) CloseWardrobe();
+            else if (wardrobeKind == 2) ScrollMapPreview();
             else previewPivot.localRotation = Quaternion.Euler(0f, Mathf.Sin(Time.unscaledTime * 0.9f) * 55f, 0f);
         }
 

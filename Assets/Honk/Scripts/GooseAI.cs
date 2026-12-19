@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Honk
 {
     /// <summary>
-    /// 도망치는 거위. 앞쪽 장애물을 보고 레인을 바꾸거나 뛰어넘고, 가끔 깃털 뭉치를 떨어뜨린다.
+    /// 도망치는 거위. 앞쪽 장애물을 보고 레인을 바꾸거나 뛰어넘고.
     /// Z 위치는 GameManager가 추격 거리에 맞춰 정해 주고, 이 스크립트는 속도와 레인, 연출만 담당한다.
     /// </summary>
     public class GooseAI : MonoBehaviour
@@ -44,7 +44,6 @@ namespace Honk
         int hurdles;
         /// <summary>이번 판에 넘은 건초·수레만큼 빨라진 속도.</summary>
         public float HurdleBonus => Mathf.Min(hurdles * config.hurdleSpeedBonus, config.hurdleSpeedMax);
-        float nextDrop;
         float xVelocity;
         float hopT = -1f;
         const float CartJumpRange = 3.8f;
@@ -66,7 +65,6 @@ namespace Honk
             xVelocity = 0f;
             CurrentSpeed = 0f;
             nextLaneChange = Time.time + config.gooseLaneChangeInterval;
-            nextDrop = Time.time + config.gooseDropInterval;
             nextDodge = 0f;
             lastHurdle = null;
             hurdles = 0;
@@ -110,7 +108,7 @@ namespace Honk
             CountHurdle(z);
         }
 
-        // 건초나 수레의 한가운데를 지나는 순간 한 번만 센다. 진흙·깃털은 세지 않는다.
+        // 건초나 수레의 한가운데를 지나는 순간 한 번만 센다. 진흙은 세지 않는다.
         void CountHurdle(float z)
         {
             if (!game.IsPlaying || IsStunned || IsEating) return;
@@ -120,16 +118,20 @@ namespace Honk
             hurdles++;
         }
 
+        /// <summary>놓치기 직전일수록 커지는 아이템 지속 시간 배율. 맞는 순간의 거리로 정한다.</summary>
+        public float ItemPower => 1f + config.rubberBandBonus *
+            Mathf.InverseLerp(config.rubberBandStart, config.escapeDistance, game.Distance);
+
         public void ApplyNet()
         {
             InterruptSprint();
-            slowUntil = Time.time + config.netDuration;
+            slowUntil = Time.time + config.netDuration * ItemPower;
         }
 
         public void ApplyMegaphone()
         {
             InterruptSprint();
-            stunUntil = Mathf.Max(stunUntil, Time.time + config.megaphoneStunTime);
+            stunUntil = Mathf.Max(stunUntil, Time.time + config.megaphoneStunTime * ItemPower);
         }
 
         /// <summary>옥수수가 거위를 끌어오는 차선. toward 쪽으로 한 칸만 움직인다.</summary>
@@ -140,8 +142,8 @@ namespace Honk
         {
             InterruptSprint();
             Lane = CornLane(toward);
-            lureUntil = Time.time + config.cornLureTime;
-            eatUntil = Time.time + config.laneChangeTime + config.cornEatTime;
+            lureUntil = Time.time + config.cornLureTime * ItemPower;
+            eatUntil = Time.time + config.laneChangeTime + config.cornEatTime * ItemPower;
         }
 
         // 아이템에 맞으면 질주가 끊기고 쌓인 함정 가속도 0이 된다.
@@ -226,13 +228,6 @@ namespace Honk
                 var adjacent = track.FindAt(candidate, z, CartJumpRange, true);
                 bool intoFarmer = Cornered && candidate == game.farmer.Lane;
                 if (!intoFarmer && (!adjacent || adjacent.kind != ObstacleKind.Block)) Lane = candidate;
-            }
-
-            if (now >= nextDrop && !game.Escaping)
-            {
-                nextDrop = now + config.gooseDropInterval * Random.Range(0.7f, 1.3f);
-                track.SpawnFeatherPile(Lane, z - 1.5f);
-                game.Notify("거위가 깃털을 흘렸다!");
             }
         }
 

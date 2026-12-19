@@ -215,7 +215,13 @@ namespace Honk
             flying = projectile;
             int lane = farmer.Lane;
             projectile.unfoldNet = net;
-            projectile.art = ItemArt.Attach(projectile.transform, type, net ? 2.6f : 1.4f);
+            if (type == ItemType.Corn && Resources.Load<GameObject>("Props/CornModel"))
+            {
+                // 던진 옥수수도 3D 모델. art가 비어 있으면 투사체가 통째로 돈다.
+                foreach (Transform old in projectile.transform) old.gameObject.SetActive(false);
+                PropModels.Attach(projectile.transform, "CornModel", 1.2f, 1.2f, true);
+            }
+            else projectile.art = ItemArt.Attach(projectile.transform, type, net ? 2.6f : 1.4f);
             projectile.Launch(farmer.transform.position + new Vector3(0f, 1.6f, 0.5f),
                 // 옥수수는 거위가 실제로 끌려갈 차선(농부 쪽 한 칸)에 떨어진다.
                 () => new Vector3(HonkLanes.X(net ? lane : goose.CornLane(lane), config.laneWidth),

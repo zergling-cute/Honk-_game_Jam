@@ -21,7 +21,7 @@ namespace Honk
         public float jumpDuration = 0.6f;
         [Tooltip("장애물에 부딪혀 넘어져 있는 시간(초)")]
         public float stumbleTime = 0.7f;
-        [Tooltip("진흙, 깃털 뭉치를 밟았을 때 속도 배율")]
+        [Tooltip("진흙을 밟았을 때 속도 배율")]
         public float slowZoneMultiplier = 0.6f;
         public float slowZoneTime = 1f;
 
@@ -36,7 +36,7 @@ namespace Honk
 
         [Header("거위 전력 질주")]
         [Tooltip("질주 게이지가 비었다가 다 차는 시간(초)")]
-        [Min(0.1f)] public float sprintInterval = 6f;
+        [Min(0.1f)] public float sprintInterval = 3.5f;
         [Tooltip("0이면 전력 질주를 끈다. 0보다 크면 게이지가 다 찰 때마다 질주한다.")]
         [Range(0f, 1f)] public float sprintChance = 1f;
         [Min(0.1f)] public float sprintDuration = 1.35f;
@@ -50,8 +50,6 @@ namespace Honk
         public float gooseHopTrigger = 2.5f;
         [Min(2.5f), Tooltip("수레 중심에서 거위가 뛰어오르는 높이")]
         public float cartJumpHeight = 2.9f;
-        [Tooltip("거위가 깃털 뭉치를 떨어뜨리는 간격(초)")]
-        public float gooseDropInterval = 6f;
         public float gooseVisualOffset = 1f;
 
         [Header("추격 거리")]
@@ -66,7 +64,7 @@ namespace Honk
         [Range(0f, 1f)] public float dodgeChance = 0.6f;
         [Header("거위 함정 가속")]
         [Tooltip("건초나 수레를 하나 넘을 때마다 더해지는 속도. 0이면 끈다.")]
-        [Min(0f)] public float hurdleSpeedBonus = 0.5f;
+        [Min(0f)] public float hurdleSpeedBonus = 0.2f;
         [Tooltip("함정 가속의 최댓값. 아이템에 맞으면 쌓인 가속은 0으로 돌아간다.")]
         [Min(0f)] public float hurdleSpeedMax = 3f;
         [Header("시작 만화와 끝 연출")]
@@ -98,7 +96,7 @@ namespace Honk
 
         [Header("투망")]
         public float netSpeedMultiplier = 0.5f;
-        public float netDuration = 3f;
+        public float netDuration = 2f;
         public float netCooldown = 1f;
 
         [Header("확성기")]
@@ -106,10 +104,16 @@ namespace Honk
         public float megaphoneCooldown = 6f;
 
         [Header("옥수수")]
-        public float cornEatTime = 0.3f;
+        public float cornEatTime = 0.5f;
         [Tooltip("옥수수 레인에 머무르는 시간(초)")]
         public float cornLureTime = 2.5f;
         public float cornCooldown = 1f;
+
+        [Header("막판 아이템 강화 (러버 밴딩)")]
+        [Tooltip("추격 거리가 이 값을 넘으면 아이템 지속 시간이 늘기 시작한다. 놓치는 거리에서 최대")]
+        public float rubberBandStart = 55f;
+        [Tooltip("놓치기 직전의 최대 증가 비율. 0.5면 1.5배, 0이면 끔")]
+        [Min(0f)] public float rubberBandBonus = 0.5f;
 
         [Header("아이템 공통")]
         public int startingCharges = 1;

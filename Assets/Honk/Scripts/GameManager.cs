@@ -166,6 +166,14 @@ namespace Honk
             HonkSkins.Apply(goose.visual, true);
         }
 
+        /// <summary>옷장에서 맵을 바꾸면 메인 화면 뒤의 길도 새로 깐다.</summary>
+        public void ApplyMapSkin()
+        {
+            if (State != GameState.Ready) return;
+            track.ApplyMap();
+            track.ResetTrack();
+        }
+
         public void StartRun()
         {
             if (State != GameState.Ready && State != GameState.Intro) return;

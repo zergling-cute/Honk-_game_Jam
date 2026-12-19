@@ -24,7 +24,7 @@ MonoBehaviour:
   gooseSpeedRamp: 0.03
   breakawayDelay: 5
   breakawayLead: 5.5
-  sprintInterval: 2
+  sprintInterval: 3.5
   sprintChance: 1
   sprintDuration: 1.35
   sprintLead: 10
@@ -34,14 +34,13 @@ MonoBehaviour:
   gooseHopDuration: 0.5
   gooseHopTrigger: 2.5
   cartJumpHeight: 2.9
-  gooseDropInterval: 6
   gooseVisualOffset: 1
   startDistance: 30
   escapeDistance: 75
   dodgeDistance: 8
   dodgeInterval: 0.6
   dodgeChance: 0.6
-  hurdleSpeedBonus: 0.5
+  hurdleSpeedBonus: 0.2
   hurdleSpeedMax: 3
   getawayDuration: 2.5
   getawayFrom: 3.5
@@ -49,13 +48,15 @@ MonoBehaviour:
   parTime: 60
   itemHitLockTime: 3
   netSpeedMultiplier: 0.5
-  netDuration: 3
+  netDuration: 2
   netCooldown: 1
   megaphoneStunTime: 0.75
   megaphoneCooldown: 6
-  cornEatTime: 0.3
+  cornEatTime: 0.5
   cornLureTime: 2.5
   cornCooldown: 1
+  rubberBandStart: 55
+  rubberBandBonus: 0.5
   startingCharges: 1
   maxCharges: 3
   projectileFlightTime: 0.6

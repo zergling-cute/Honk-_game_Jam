@@ -101,7 +101,6 @@ namespace Honk.EditorTools
             var hay = BuildObstacle(templates, "HayBale", ObstacleKind.Jump, new Vector3(2f, 0.9f, 1f), m);
             var cart = BuildObstacle(templates, "Cart", ObstacleKind.Block, new Vector3(2.1f, 1.9f, 2.2f), m);
             var mud = BuildObstacle(templates, "MudPuddle", ObstacleKind.Slow, new Vector3(1.8f, 0.3f, 1.8f), m);
-            var feathers = BuildObstacle(templates, "FeatherPile", ObstacleKind.Slow, new Vector3(1.4f, 0.3f, 1.4f), m);
             var netPickup = BuildPickup(templates, "NetPickup", ItemType.Net, m);
             var megaPickup = BuildPickup(templates, "MegaphonePickup", ItemType.Megaphone, m);
             var cornPickup = BuildPickup(templates, "CornPickup", ItemType.Corn, m);
@@ -119,7 +118,7 @@ namespace Honk.EditorTools
 
             track.config = config; track.farmer = farmerGO.transform;
             track.groundChunk = ground;
-            track.hayBale = hay; track.cart = cart; track.mudPuddle = mud; track.featherPile = feathers;
+            track.hayBale = hay; track.cart = cart; track.mudPuddle = mud;
             track.netPickup = netPickup; track.megaphonePickup = megaPickup; track.cornPickup = cornPickup;
 
             items.config = config; items.game = gm; items.farmer = farmer; items.goose = goose; items.input = input;
@@ -239,14 +238,8 @@ namespace Honk.EditorTools
                         foreach (float sz in new[] { -0.6f, 0.6f })
                             Prim(PrimitiveType.Cylinder, "Wheel", v, new Vector3(sx, 0.45f, sz), new Vector3(0.9f, 0.06f, 0.9f), m.Dark, new Vector3(0f, 0f, 90f));
                     break;
-                case "MudPuddle":
+                default: // MudPuddle
                     Prim(PrimitiveType.Cylinder, "Mud", v, new Vector3(0f, 0.02f, 0f), new Vector3(1.8f, 0.02f, 1.8f), m.Mud);
-                    break;
-                default: // FeatherPile
-                    Prim(PrimitiveType.Sphere, "F0", v, new Vector3(0f, 0.12f, 0f), new Vector3(0.6f, 0.25f, 0.6f), m.White);
-                    Prim(PrimitiveType.Sphere, "F1", v, new Vector3(0.35f, 0.08f, 0.25f), new Vector3(0.35f, 0.16f, 0.35f), m.White);
-                    Prim(PrimitiveType.Sphere, "F2", v, new Vector3(-0.3f, 0.08f, -0.2f), new Vector3(0.4f, 0.16f, 0.4f), m.WhiteShade);
-                    Prim(PrimitiveType.Sphere, "F3", v, new Vector3(-0.1f, 0.06f, 0.4f), new Vector3(0.3f, 0.12f, 0.3f), m.White);
                     break;
             }
             return o;

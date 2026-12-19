@@ -7,7 +7,7 @@ namespace Honk
     /// 농부 앞쪽으로 길 조각, 장애물, 아이템 상자를 계속 만들고 지나간 것은 지운다.
     /// 한 줄(row)에는 막힌 레인이 최대 2개라서 항상 지나갈 길이 세 개는 남는다.
     /// </summary>
-    public class TrackSpawner : MonoBehaviour
+    public partial class TrackSpawner : MonoBehaviour
     {
         public HonkConfig config;
         public Transform farmer;
@@ -17,7 +17,6 @@ namespace Honk
         public Obstacle hayBale;
         public Obstacle cart;
         public Obstacle mudPuddle;
-        public Obstacle featherPile;
         public ItemPickup netPickup;
         public ItemPickup megaphonePickup;
         public ItemPickup cornPickup;
@@ -72,11 +71,65 @@ namespace Honk
             if (groundChunk)
             {
                 LayoutGround(groundChunk.transform, config.laneWidth);
-                StyleGround(groundChunk.transform);
+                StyleFence(groundChunk.transform);
+                ApplyMap();
             }
             if (mudPuddle && mudPuddle.visual) StyleMud(mudPuddle.visual.Find("Mud"));
             if (cart && cart.visual) StyleCart(cart.visual);
+            StyleJumpObstacles();
             spawnRoot = new GameObject("Spawned Track").transform;
+        }
+
+        // 길 양옆의 막대 울타리를 울타리 모델로 바꾼다. 원본 길 조각에 붙여 두면 복제마다 따라온다.
+        void StyleFence(Transform ground)
+        {
+            if (!Resources.Load<GameObject>("Props/Fence")) return;
+            foreach (var part in ground.GetComponentsInChildren<Transform>(true))
+                if (part.name == "Rail" || part.name == "Post") part.gameObject.SetActive(false);
+
+            const float Length = 2.5f;
+            float x = config.laneWidth * HonkLanes.Count * 0.5f + 1.2f;
+            int count = Mathf.RoundToInt(config.chunkLength / Length);
+            foreach (float side in new[] { -1f, 1f })
+                for (int i = 0; i < count; i++)
+                {
+                    var piece = PropModels.Attach(ground, "Fence", Length, 2f, false, 90f);
+                    piece.localPosition = new Vector3(side * x, 0f, -config.chunkLength * 0.5f + (i + 0.5f) * Length);
+                    // 조각이 많아서 그림자는 끈다.
+                    foreach (var renderer in piece.GetComponentsInChildren<MeshRenderer>(true))
+                        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+        }
+
+        Obstacle appleCrate;
+
+        // 점프 장애물: 건초 자리는 밀더미, 거기에 사과 상자를 하나 더한다. 점프 높이(1.6)보다 낮게 맞춘다.
+        void StyleJumpObstacles()
+        {
+            if (!hayBale || !hayBale.visual) return;
+            appleCrate = Instantiate(hayBale, hayBale.transform.parent);
+            appleCrate.name = "AppleCrate";
+            float width = config.laneWidth * 0.85f;
+
+            var box = Resources.Load<GameObject>("Maps/Scenery/AppleBoxScenery");
+            if (box)
+            {
+                foreach (Transform old in appleCrate.visual) old.gameObject.SetActive(false);
+                var crate = Instantiate(box, appleCrate.visual, false);
+                crate.transform.localScale = box.transform.localScale * 0.33f;
+                foreach (var c in crate.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            }
+            else
+            {
+                Destroy(appleCrate.gameObject);
+                appleCrate = null;
+            }
+
+            if (Resources.Load<GameObject>("Props/MillHeap"))
+            {
+                foreach (Transform old in hayBale.visual) old.gameObject.SetActive(false);
+                PropModels.Attach(hayBale.visual, "MillHeap", width, 1.2f);
+            }
         }
 
         Mesh wagon;
@@ -170,20 +223,24 @@ namespace Honk
         Material sand;
         Material[] meadows;
 
-        void StyleGround(Transform ground)
+        // map이 null이면 기본 바닥 그림, 아니면 그 맵의 그림.
+        void StyleGround(Transform ground, string map)
         {
             float tileWidth = config.chunkLength * 9f / 16f;
-            sand = TiledMaterial(ground.Find("Path"), "Sand", tileWidth);
+            if (sand) Destroy(sand);
+            if (meadows != null) foreach (var meadow in meadows) Destroy(meadow);
+            meadows = null;
+            sand = TiledMaterial(ground.Find("Path"), map == null ? "Ground/Sand" : "Maps/" + map + "_ground", tileWidth);
             if (sand) ground.Find("Path").GetComponent<MeshRenderer>().sharedMaterial = sand;
             var grass = ground.Find("Grass");
-            var first = TiledMaterial(grass, "Grass1", tileWidth);
-            var second = TiledMaterial(grass, "Grass2", tileWidth);
+            var first = TiledMaterial(grass, map == null ? "Ground/Grass1" : "Maps/" + map + "_grassA", tileWidth);
+            var second = TiledMaterial(grass, map == null ? "Ground/Grass2" : "Maps/" + map + "_grassB", tileWidth);
             if (first && second) meadows = new[] { first, second };
         }
 
         static Material TiledMaterial(Transform surface, string name, float tileWidth)
         {
-            var texture = Resources.Load<Texture2D>("Ground/" + name);
+            var texture = Resources.Load<Texture2D>(name);
             if (!surface || !texture) return null;
             var material = new Material(surface.GetComponent<MeshRenderer>().sharedMaterial)
             {
@@ -330,12 +387,16 @@ namespace Honk
         GameObject MakeChunk(float startZ)
         {
             var chunk = Make(groundChunk, new Vector3(0f, 0f, startZ + config.chunkLength * 0.5f));
-            // 풀밭 1번과 2번이 길을 따라 번갈아 나온다.
-            var grass = chunk.transform.Find("Grass");
-            if (meadows != null && grass)
-                grass.GetComponent<MeshRenderer>().sharedMaterial =
-                    meadows[Mathf.Abs(Mathf.RoundToInt(startZ / config.chunkLength)) % 2];
+            Dress(chunk.transform, Mathf.Abs(Mathf.RoundToInt(startZ / config.chunkLength)));
             return chunk;
+        }
+
+        // 풀밭 1번과 2번이 길을 따라 번갈아 나오고, 길가에 소품을 놓는다.
+        void Dress(Transform chunk, int index)
+        {
+            var grass = chunk.Find("Grass");
+            if (meadows != null && grass) grass.GetComponent<MeshRenderer>().sharedMaterial = meadows[index % 2];
+            Decorate(chunk, index);
         }
 
         void SpawnRow(float z)
@@ -366,7 +427,7 @@ namespace Honk
         Obstacle PickObstacle()
         {
             float r = Random.value;
-            if (r < config.jumpWeight) return hayBale;
+            if (r < config.jumpWeight) return appleCrate && Random.value < 0.5f ? appleCrate : hayBale;
             if (r < config.jumpWeight + config.blockWeight) return cart;
             return mudPuddle;
         }
@@ -392,11 +453,6 @@ namespace Honk
             if (!template) return;
             var go = Make(template.gameObject, new Vector3(HonkLanes.X(lane, config.laneWidth), 0f, z));
             pickups.Add(go.GetComponent<ItemPickup>());
-        }
-
-        public void SpawnFeatherPile(int lane, float z)
-        {
-            if (featherPile) SpawnObstacle(featherPile, lane, z);
         }
 
         GameObject Make(GameObject template, Vector3 position)
