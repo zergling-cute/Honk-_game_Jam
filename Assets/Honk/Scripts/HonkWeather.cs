@@ -32,6 +32,15 @@ namespace Honk
             if (snowing && !instance.snow.isPlaying) instance.snow.Play();
         }
 
+        /// <summary>
+        /// 메뉴·결과·일시정지처럼 UI가 덮는 화면에서는 눈을 그리지 않는다.
+        /// UI가 맨 윗줄 1px을 못 덮으면 그 틈으로 눈송이가 보이기 때문이다.
+        /// </summary>
+        public static void Cover(bool covered)
+        {
+            if (instance && instance.snow) instance.snow.GetComponent<ParticleSystemRenderer>().enabled = !covered;
+        }
+
         void Build()
         {
             // 안개(멀리 있는 것을 하늘색으로 흐리게 함)를 타지 않는 단순한 흰 재질. 빌드에 늘 들어 있는 기본 셰이더를 쓴다

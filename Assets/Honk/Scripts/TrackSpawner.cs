@@ -109,14 +109,14 @@ namespace Honk
             if (!hayBale || !hayBale.visual) return;
             appleCrate = Instantiate(hayBale, hayBale.transform.parent);
             appleCrate.name = "AppleCrate";
-            float width = config.laneWidth * 0.85f;
+            float width = config.laneWidth * 0.92f; // 옆 레인을 넘지 않는 선
 
             var box = Resources.Load<GameObject>("Maps/Scenery/AppleBoxScenery");
             if (box)
             {
                 foreach (Transform old in appleCrate.visual) old.gameObject.SetActive(false);
                 var crate = Instantiate(box, appleCrate.visual, false);
-                crate.transform.localScale = box.transform.localScale * 0.33f;
+                crate.transform.localScale = box.transform.localScale * 0.5f; // 폭 약 1.3 (레인 2.5)
                 foreach (var c in crate.GetComponentsInChildren<Collider>(true)) c.enabled = false;
             }
             else
@@ -128,7 +128,7 @@ namespace Honk
             if (Resources.Load<GameObject>("Props/MillHeap"))
             {
                 foreach (Transform old in hayBale.visual) old.gameObject.SetActive(false);
-                PropModels.Attach(hayBale.visual, "MillHeap", width, 1.2f);
+                PropModels.Attach(hayBale.visual, "MillHeap", width, 1.5f);
             }
         }
 

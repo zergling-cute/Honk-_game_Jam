@@ -1357,6 +1357,7 @@ namespace Honk
             }
             bool covered = startPanel.activeSelf || resultPanel.activeSelf;
             chaseCamera.backgroundColor = covered ? (Color)new Color32(30, 49, 63, 255) : sky;
+            HonkWeather.Cover(covered || game.MenuOpen);
         }
 
         void ApplyLayout()

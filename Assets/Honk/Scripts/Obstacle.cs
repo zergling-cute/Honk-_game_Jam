@@ -27,7 +27,8 @@ namespace Honk
         {
             if (knockT < 0f || knockT >= 1f || !visual) return;
             knockT = Mathf.Min(1f, knockT + Time.deltaTime * 3f);
-            visual.localRotation = Quaternion.Euler(-80f * knockT, 0f, 0f);
+            // 농부가 달려오는 반대쪽(길 앞)으로 밀려 넘어간다.
+            visual.localRotation = Quaternion.Euler(80f * knockT, 0f, 0f);
             visual.localPosition = new Vector3(0f, 0f, 0.6f * knockT);
         }
     }

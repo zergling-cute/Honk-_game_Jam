@@ -410,6 +410,8 @@ namespace Honk
             wardrobeIndex.text = map ? (HonkSkins.MapSelected + 1) + "/" + HonkSkins.MapNames.Length :
                 (HonkSkins.Selected(goose) + 1) + "/" + HonkSkins.Count(goose);
             previewCamera.backgroundColor = map ? new Color32(158, 216, 245, 255) : new Color32(255, 232, 186, 255);
+            // 맵은 당겨 찍어서 길 끝(조각이 새로 붙는 곳)과 양옆의 빈 곳이 화면에 들어오지 않게 한다.
+            previewCamera.fieldOfView = map ? 19f : 28f;
 
             // 게임과 같은 모델을 따로 만들어 세운다.
             if (previewHolder) Destroy(previewHolder);

@@ -9,7 +9,7 @@ TEST PASS start aligned 263.5511 263.5511 376.4489 376.4489
 TEST PASS start above small buttons
 TEST PASS honking
 TEST PASS loading shows
-TEST PASS loading fills 356.2116 754
+TEST PASS loading fills 356.435 754
 TEST KEY True True False False Playing True
 TEST PASS start button starts
 TEST PASS grass alternates Grass2,Grass1,Grass2,Grass1,Grass2,Grass1,Grass2,Grass1
@@ -178,22 +178,45 @@ TEST PASS rudolph applied
 TEST PASS skin wraps to default
 TEST PASS santa applied
 TEST PASS map ground Sand Sand
-TEST INFO map0 trees 36 barns 4 boxes 22 tree AppleTreeScenery (8.80, 7.55, 7.69) y 0.00 barn (1.14, 0.97, 1.26) y -499.65 box (0.14, 0.15, 0.17) y -499.03 snow False
+TEST INFO map0 trees 24 barns 4 boxes 22 tree AppleTreeScenery (0.78, 0.88, 0.83) y -497.06 barn (14.29, 7.50, 13.93) y 0.00 box (0.11, 0.13, 0.14) y -497.24 snow False
 TEST PASS scenery placed 0
 TEST PASS road edge 0
 TEST PASS map run starts 0
 TEST PASS map ground Autumn_ground Autumn_ground
-TEST INFO map1 trees 39 barns 4 boxes 19 tree AppleTreeScenery (0.62, 0.71, 0.64) y -497.53 barn (14.29, 7.50, 13.93) y 0.00 box (0.15, 0.16, 0.18) y -498.13 snow False
+TEST INFO map1 trees 24 barns 4 boxes 17 tree AppleTreeScenery (7.32, 6.50, 5.77) y 0.00 barn (1.14, 0.97, 1.26) y -497.09 box (0.14, 0.15, 0.17) y -498.32 snow False
 TEST PASS scenery placed 1
 TEST PASS road edge 1
 TEST PASS map run starts 1
 TEST PASS map ground Christmas_ground Christmas_ground
-TEST INFO map2 trees 43 barns 4 boxes 22 tree AppleTree_ChristmasScenery (0.44, 0.77, 0.65) y -497.09 barn (14.29, 7.50, 13.93) y 0.00 box (0.11, 0.14, 0.15) y -498.75 snow True
+TEST INFO map2 trees 37 barns 4 boxes 17 tree AppleTree_ChristmasScenery (0.62, 0.90, 0.85) y -499.22 barn (14.29, 7.50, 13.93) y 0.00 box (1.74, 1.38, 1.74) y 0.00 snow True
 TEST PASS scenery placed 2
 TEST PASS road edge 2
 TEST PASS map run starts 2
 TEST PASS map wraps to default
 TEST PASS wardrobe closes
+TEST INFO prop HayBale(Clone) size (2.03, 1.50, 1.68) y 0.00
+TEST PASS prop size HayBale(Clone)
+TEST INFO prop AppleCrate(Clone) size (1.27, 1.27, 1.19) y 0.00
+TEST PASS prop size AppleCrate(Clone)
+TEST INFO prop CornPickup(Clone) size (1.20, 1.59, 1.20) y 0.01
+TEST PASS prop size CornPickup(Clone)
+TEST INFO prop MegaphonePickup(Clone) size (1.27, 1.59, 1.58) y 0.01
+TEST PASS prop size MegaphonePickup(Clone)
+TEST INFO tex HayBale(Clone) MillHeap_tex
+TEST PASS prop textured HayBale(Clone)
+TEST INFO tex CornPickup(Clone) CornModel_tex
+TEST PASS prop textured CornPickup(Clone)
+TEST INFO tex MegaphonePickup(Clone) MegaphoneModel_tex
+TEST PASS prop textured MegaphonePickup(Clone)
+TEST INFO tex Fence Fence_tex
+TEST PASS prop textured Fence
+TEST INFO tex SmallHouse SmallHouse_tex
+TEST PASS prop textured SmallHouse
+TEST INFO tex LettuceField LettuceField_tex
+TEST PASS prop textured LettuceField
+TEST PASS model fence
+TEST INFO houses 2 fields 6
+TEST PASS new scenery placed
 TEST PASS comic first cut
 TEST PASS comic three cuts
 TEST PASS comic leads to loading Intro
