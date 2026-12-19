@@ -31,7 +31,12 @@ namespace Honk
         public float SprintGauge => IsSprinting ? 1f - SprintProgress : sprintCharge;
 
         float lastHitTime;
-        public bool BreakingAway => game.Elapsed - lastHitTime >= config.breakawayDelay &&
+        float openingEnd; // 초보자 보호시간이 끝나는 시각. 농부가 바짝 붙으면 0이 된다.
+        public bool Protected => game.Elapsed < openingEnd;
+        /// <summary>보호시간이 거리 때문에 끝나 날아서 달아나는 중. 이 동안은 아이템이 통하지 않는다.</summary>
+        public bool Fleeing { get; private set; }
+        float fleeFrom;
+        public bool BreakingAway => game.Elapsed - Mathf.Max(lastHitTime, openingEnd) >= config.breakawayDelay &&
             !IsSlowed && !IsStunned && !IsEating && Time.time >= lureUntil;
 
         float slowUntil;
@@ -59,6 +64,8 @@ namespace Honk
         {
             lastHitTime = sprintEnd = 0f;
             sprintCharge = 0f;
+            openingEnd = config.protectTime;
+            Fleeing = false;
             Lane = HonkLanes.Center;
             slowUntil = stunUntil = eatUntil = lureUntil = 0f;
             hopT = -1f;
@@ -79,6 +86,7 @@ namespace Honk
         /// <summary>끝 연출: 농부 차선으로 바로 옮기고 걸려 있던 상태를 푼다.</summary>
         public void BeginEnding(int lane)
         {
+            Fleeing = false;
             Lane = lane;
             slowUntil = stunUntil = eatUntil = lureUntil = sprintEnd = 0f;
             sprintCharge = 0f;
@@ -94,6 +102,9 @@ namespace Honk
             Vector3 p = transform.position;
             p.z = z;
             p.y = hopT < 0f ? 0f : 4f * config.gooseHopHeight * hopT * (1f - hopT);
+            if (Fleeing)
+                p.y = config.protectFleeHeight * Mathf.Sin(Mathf.PI *
+                    Mathf.InverseLerp(fleeFrom, config.protectFleeDistance, game.Distance));
             // Sample the arc at the actual track position, even during a sprint or a slow.
             var cart = track.FindAt(Lane, z, CartJumpRange, true);
             float wingProgress = 0f;
@@ -103,6 +114,7 @@ namespace Honk
                 p.y = Mathf.Max(p.y, config.cartJumpHeight * (1f - offset * offset));
                 wingProgress = (offset + 1f) * 0.5f;
             }
+            if (Fleeing) wingProgress = Mathf.Repeat(Time.time * 1.6f, 1f);
             if (model) model.Flap(wingProgress);
             transform.position = p;
             CountHurdle(z);
@@ -111,7 +123,7 @@ namespace Honk
         // 건초나 수레의 한가운데를 지나는 순간 한 번만 센다. 진흙은 세지 않는다.
         void CountHurdle(float z)
         {
-            if (!game.IsPlaying || IsStunned || IsEating) return;
+            if (!game.IsPlaying || Protected || Fleeing || IsStunned || IsEating) return;
             var hurdle = track.FindAt(Lane, z, 2f, true);
             if (!hurdle || hurdle == lastHurdle || z < hurdle.Z) return;
             lastHurdle = hurdle;
@@ -122,14 +134,27 @@ namespace Honk
         public float ItemPower => 1f + config.rubberBandBonus *
             Mathf.InverseLerp(config.rubberBandStart, config.escapeDistance, game.Distance);
 
+        // 막 묶인 상태를 모두 풀고 날아오른다.
+        void BeginFleeing()
+        {
+            openingEnd = 0f;
+            slowUntil = stunUntil = eatUntil = lureUntil = sprintEnd = 0f;
+            sprintCharge = 0f;
+            lastHitTime = game.Elapsed;
+            fleeFrom = game.Distance;
+            Fleeing = true;
+        }
+
         public void ApplyNet()
         {
+            if (Fleeing) return;
             InterruptSprint();
             slowUntil = Time.time + config.netDuration * ItemPower;
         }
 
         public void ApplyMegaphone()
         {
+            if (Fleeing) return;
             InterruptSprint();
             stunUntil = Mathf.Max(stunUntil, Time.time + config.megaphoneStunTime * ItemPower);
         }
@@ -140,6 +165,7 @@ namespace Honk
 
         public void ApplyCorn(int toward)
         {
+            if (Fleeing) return;
             InterruptSprint();
             Lane = CornLane(toward);
             lureUntil = Time.time + config.cornLureTime * ItemPower;
@@ -158,8 +184,8 @@ namespace Honk
         // 방해를 받는 동안에는 차지 않는다. 아이템을 맞히면 처음부터 다시 찬다.
         void ChargeSprint(float dt)
         {
-            if (game.Escaping || config.sprintChance <= 0f || IsSprinting || IsStunned || IsSlowed || IsEating ||
-                Time.time < lureUntil || game.items.Locked) return;
+            if (game.Escaping || config.sprintChance <= 0f || IsSprinting || Protected || Fleeing || IsStunned || IsSlowed ||
+                IsEating || Time.time < lureUntil || game.items.Locked) return;
             sprintCharge += dt / config.sprintInterval;
             if (sprintCharge < 1f) return;
             sprintCharge = 0f;
@@ -174,15 +200,24 @@ namespace Honk
 
             if (game.IsPlaying)
             {
+                // 보호시간이 다 되거나 농부가 바짝 붙으면 끝내고, 바로 잡히지 않게 날아서 거리를 벌린다.
+                if (openingEnd > 0f && !game.Escaping &&
+                    (game.Elapsed >= openingEnd || game.Distance <= config.protectEndDistance)) BeginFleeing();
+                if (Fleeing && game.Distance >= config.protectFleeDistance) Fleeing = false;
                 ChargeSprint(dt);
-                float speed = config.gooseSpeed + config.gooseSpeedRamp * game.Elapsed;
+                float speed = config.gooseSpeed * (Protected ? config.protectSpeedScale : 1f) +
+                    config.gooseSpeedRamp * game.Elapsed;
                 if (IsStunned || IsEating) speed = 0f;
                 else if (IsSlowed) speed *= config.netSpeedMultiplier;
                 else if (BreakingAway) speed = Mathf.Max(speed, config.farmerSpeed + config.breakawayLead);
                 if (IsSprinting) speed = Mathf.Max(speed, config.farmerSpeed + config.sprintLead);
                 if (!IsStunned && !IsEating && !IsSlowed) speed += HurdleBonus;
+                // 보호시간의 처음 몇 번은 넘어져도 거위가 덜 달아난다.
+                if (Protected && game.farmer.IsStumbling && game.farmer.HitCount <= config.protectHits)
+                    speed *= config.protectHitScale;
+                if (Fleeing) speed = config.farmerSpeed + config.protectFleeLead;
                 CurrentSpeed = speed;
-                if (!IsStunned) Think(now);
+                if (!IsStunned && !Fleeing) Think(now);
             }
             else
             {

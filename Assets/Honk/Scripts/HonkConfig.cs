@@ -37,6 +37,22 @@ namespace Honk
         [Header("거위 전력 질주")]
         [Tooltip("질주 게이지가 비었다가 다 차는 시간(초)")]
         [Min(0.1f)] public float sprintInterval = 3.5f;
+        [Header("초보자 보호시간")]
+        [Tooltip("조작이 시작된 뒤의 보호시간(초). 이 동안은 질주 게이지·무피격 가속·함정 가속이 없고 거위가 느리다.")]
+        [Min(0f)] public float protectTime = 15f;
+        [Tooltip("농부가 이 거리 안으로 붙으면 보호시간이 바로 끝난다. 끝날 때는 거위가 상태를 풀고 날아서 달아난다.")]
+        [Min(0f)] public float protectEndDistance = 3f;
+        [Tooltip("보호시간 동안 거위 기본 속도 배율")]
+        [Range(0.5f, 1f)] public float protectSpeedScale = 0.93f;
+        [Tooltip("보호시간에 장애물에 부딪혀도 거위가 덜 멀어지는 횟수")]
+        [Min(0)] public int protectHits = 3;
+        [Tooltip("그때 넘어져 있는 동안의 거위 속도 배율")]
+        [Range(0f, 1f)] public float protectHitScale = 0.5f;
+        [Tooltip("날아서 달아날 때 이 거리까지 벌어지면 내려앉는다.")]
+        [Min(0f)] public float protectFleeDistance = 32f;
+        [Tooltip("날 때 농부보다 빠른 속도 차이")]
+        [Min(1f)] public float protectFleeLead = 14f;
+        [Min(0f)] public float protectFleeHeight = 3.5f;
         [Tooltip("0이면 전력 질주를 끈다. 0보다 크면 게이지가 다 찰 때마다 질주한다.")]
         [Range(0f, 1f)] public float sprintChance = 1f;
         [Min(0.1f)] public float sprintDuration = 1.35f;
@@ -70,6 +86,8 @@ namespace Honk
         [Header("시작 만화와 끝 연출")]
         [Tooltip("시작 버튼을 누르면 만화 세 컷을 먼저 보여 준다.")]
         public bool showComic = true;
+        [Tooltip("만화를 누르지 않으면 이 시간(초)마다 다음 컷으로 넘어간다. 0이면 자동으로 넘기지 않는다.")]
+        [Min(0f)] public float comicAutoTime = 2f;
         [Tooltip("놓쳤을 때 3D 연출 시간(초). 0이면 바로 결과창")]
         [Min(0f)] public float escapeSceneTime = 2.4f;
         [Min(0f)] public float escapeSceneHold = 0.6f;

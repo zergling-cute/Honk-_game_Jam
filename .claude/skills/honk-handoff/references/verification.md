@@ -3,7 +3,7 @@
 ## 보관 자료
 
 - [Probe.cs.txt](verification/Probe.cs.txt): Codex가 작성하고 Claude가 지금 기능에 맞춰 넓힌 플레이 모드 검증 코드. Unity가 컴파일하지 않도록 `.txt`로 보관했다.
-- [play-latest-results.txt](verification/play-latest-results.txt): 오프닝·끝 연출·결과 팝업·옷장·맵 스킨까지 반영한 코드의 마지막 실행에서 `TEST` 줄만 추출한 결과. PASS 217, FAIL 0. [play25-results.txt](verification/play25-results.txt)는 개편 전 기록(PASS 60)이다.
+- [play-latest-results.txt](verification/play-latest-results.txt): 오프닝·끝 연출·결과 팝업·옷장·맵 스킨까지 반영한 코드의 마지막 실행에서 `TEST` 줄만 추출한 결과. PASS 250, FAIL 0. [play25-results.txt](verification/play25-results.txt)는 개편 전 기록(PASS 60)이다.
 - 캡처 PNG와 임시 복사본은 세션 임시 폴더에만 있어 언제든 지워질 수 있다.
 
 ## 다시 실행하는 방법

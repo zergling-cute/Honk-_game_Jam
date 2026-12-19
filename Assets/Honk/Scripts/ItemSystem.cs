@@ -186,7 +186,7 @@ namespace Honk
 
         public void UseSlot(int index)
         {
-            if (!game.IsPlaying || game.Escaping || index < 0 || index >= charges.Length) return;
+            if (!game.IsPlaying || game.Escaping || goose.Fleeing || index < 0 || index >= charges.Length) return;
             var type = (ItemType)index;
             if (Locked || Time.time < readyAt[index])
             {

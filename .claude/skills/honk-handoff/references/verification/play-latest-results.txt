@@ -9,7 +9,7 @@ TEST PASS start aligned 263.5511 263.5511 376.4489 376.4489
 TEST PASS start above small buttons
 TEST PASS honking
 TEST PASS loading shows
-TEST PASS loading fills 357.1897 754
+TEST PASS loading fills 355.8519 754
 TEST KEY True True False False Playing True
 TEST PASS start button starts
 TEST PASS grass alternates Grass2,Grass1,Grass2,Grass1,Grass2,Grass1,Grass2,Grass1
@@ -46,7 +46,9 @@ TEST PASS no boost when close 2
 TEST PASS boost at the edge 3
 TEST PASS half boost 1.25
 TEST PASS slot glow during getaway
+TEST PASS key hints during getaway
 TEST PASS slot glow ends
+TEST PASS key hints end
 TEST PASS getaway starts near 4.309742
 TEST PASS no items during getaway
 TEST PASS no farmer control during getaway 2
@@ -54,7 +56,7 @@ TEST PASS no obstacles during getaway 0
 TEST PASS goose keeps lane during getaway
 TEST PASS getaway is gradual 17.19158
 TEST PASS no gauge during getaway
-TEST PASS getaway ends at start 29.96976
+TEST PASS getaway ends at start 29.70597
 TEST PASS obstacles resume far 40.99998
 TEST PASS no hurdle bonus at start
 TEST PASS mud gives nothing
@@ -72,7 +74,7 @@ TEST PASS corn same lane stays
 TEST PASS stun halved
 TEST PASS no dodge at zero chance
 TEST PASS no dodge when far
-TEST PASS dodges to side lane 3
+TEST PASS dodges to side lane 1
 TEST PASS no dodge while eating corn
 TEST PASS play camera 9:16 (x:185.00, y:0.00, width:270.00, height:480.00) screen 640x480
 TEST PASS play Slot0 inside frame
@@ -81,9 +83,40 @@ TEST PASS play Pause inside frame
 TEST PASS play DistanceBar inside frame
 TEST PASS breakaway
 TEST PASS reset on hit
+TEST PASS no breakaway at start
+TEST PASS breakaway counts after delay
+TEST PASS breakaway after delay
+TEST PASS close farmer lifts breakaway limit
 TEST PASS result buttons
 TEST PASS clear no stars
 TEST PASS sprint settings
+TEST PASS opening sprint settings
+TEST PASS no sprint at start
+TEST PASS close farmer makes goose fly
+TEST PASS still protected when not yet catchable
+TEST PASS stunned before flight
+TEST PASS flight clears item effects
+TEST PASS items ignored in flight
+TEST PASS goose lands far 32.02565 top 3.499788 t 2.099999
+TEST PASS comic auto time
+TEST PASS comic first cut
+TEST PASS comic auto second
+TEST PASS comic auto third
+TEST PASS comic auto ends
+TEST PASS gauge fills after delay
+TEST PASS first sprint after delay
+TEST PASS protect settings
+TEST PASS slower while protected 11.0675
+TEST PASS no hurdle bonus while protected
+TEST PASS full speed after protection 12.1735
+TEST PASS hit 1 goose speed 5.536
+TEST PASS hit 2 goose speed 5.536
+TEST PASS hit 3 goose speed 5.53625
+TEST PASS hit 4 goose speed 11.072
+TEST PASS farmer jumps the apple box
+TEST PASS close farmer ends protection
+TEST PASS goose flies when protection time ends
+TEST PASS no flight when already far
 TEST PASS gauge charging 0.5000002
 TEST PASS gauge within lane 18.56616 20.62903
 TEST PASS full gauge sprints
@@ -104,10 +137,10 @@ TEST PASS old goose hidden
 TEST PASS wing beats + fold 114.9682
 TEST PASS run stays in place 0
 TEST PASS jump 2.899695
-TEST MESH z -0.2635422 -0.2631569 bounds -0.310524 -0.310524 root mixamorig:Hips anim (0.00, 0.00, -0.60)
-TEST PASS mesh stays in place 0.0003852844
-TEST VIEW baked z -0.2104759 1.532768 bounds z -0.442955 1.771156 visual 54.06323 root 54.06323 visualrot (0.00, 0.00, 352.46)
-TEST VIEW baked z -0.01783371 1.674644 bounds z -0.308075 1.919556 visual 54.56153 root 54.56153 visualrot (0.00, 0.00, 1.61)
+TEST MESH z -0.2614822 -0.2613029 bounds -0.3228302 -0.3228302 root mixamorig:Hips anim (0.00, 0.00, -0.60)
+TEST PASS mesh stays in place 0.0001792908
+TEST VIEW baked z -0.2822495 1.471252 bounds z -0.4925995 1.690125 visual 54.06323 root 54.06323 visualrot (0.00, 0.00, 8.58)
+TEST VIEW baked z -0.121994 1.596935 bounds z -0.3858185 1.844215 visual 54.56153 root 54.56153 visualrot (0.00, 0.00, 358.15)
 TEST PASS wing steady while paused 0
 TEST PASS speed 5.75
 TEST PASS speed 22
@@ -140,9 +173,9 @@ TEST PASS pause to main
 TEST PASS settings retained
 TEST PASS settings block start
 TEST PASS gauge has no inner bar
-TEST PASS both runners surge 84.11082 88.21649
+TEST PASS both runners surge 73.57011 77.03003
 TEST PASS wind while closing
-TEST PASS gap follows distance 114.473 401.2596
+TEST PASS gap follows distance 157.5904 410.2664
 TEST PASS net miss taunts 1
 TEST PASS taunt ends
 TEST PASS megaphone no taunt
@@ -178,17 +211,17 @@ TEST PASS rudolph applied
 TEST PASS skin wraps to default
 TEST PASS santa applied
 TEST PASS map ground Sand Sand
-TEST INFO map0 trees 22 barns 4 boxes 21 tree AppleTreeScenery (0.74, 0.84, 0.75) y -497.68 barn (14.29, 7.50, 13.93) y 0.00 box (1.35, 1.24, 1.28) y 0.00 snow False
+TEST INFO map0 trees 24 barns 4 boxes 21 tree AppleTreeScenery (0.57, 0.65, 0.58) y -497.58 barn (1.14, 0.97, 1.26) y -497.25 box (0.12, 0.14, 0.15) y -497.66 snow False
 TEST PASS scenery placed 0
 TEST PASS road edge 0
 TEST PASS map run starts 0
 TEST PASS map ground Autumn_ground Autumn_ground
-TEST INFO map1 trees 27 barns 4 boxes 30 tree AppleTreeScenery (0.57, 0.65, 0.58) y -497.18 barn (14.29, 7.50, 13.93) y 0.00 box (0.13, 0.15, 0.16) y -498.97 snow False
+TEST INFO map1 trees 27 barns 4 boxes 12 tree AppleTreeScenery (0.65, 0.74, 0.66) y -498.65 barn (14.29, 7.50, 13.93) y 0.00 box (0.14, 0.15, 0.16) y -498.29 snow False
 TEST PASS scenery placed 1
 TEST PASS road edge 1
 TEST PASS map run starts 1
 TEST PASS map ground Christmas_ground Christmas_ground
-TEST INFO map2 trees 34 barns 4 boxes 23 tree AppleTree_ChristmasScenery (6.09, 8.45, 6.09) y 0.00 barn (14.29, 7.50, 13.93) y 0.00 box (1.59, 1.38, 1.59) y 0.00 snow True
+TEST INFO map2 trees 30 barns 4 boxes 22 tree AppleTree_ChristmasScenery (0.48, 0.75, 0.68) y -500.82 barn (14.29, 7.50, 13.93) y 0.00 box (1.37, 1.38, 1.37) y 0.00 snow True
 TEST PASS scenery placed 2
 TEST PASS road edge 2
 TEST PASS map run starts 2
@@ -198,16 +231,16 @@ TEST PASS menu runners move
 TEST PASS map 0 obstacles
 TEST PASS map 1 obstacles
 TEST PASS map 2 obstacles
-TEST INFO big AppleBox(Clone) (1.91, 1.91, 1.79) y 0.00 kind Block
-TEST PASS apple box big
+TEST INFO big AppleBox(Clone) (1.50, 1.50, 1.41) y 0.00 kind Jump
+TEST PASS apple box jumpable
 TEST INFO big Cart(Clone) (2.18, 1.89, 2.11) y -0.01 kind Block
 TEST INFO prop HayBale(Clone) size (2.03, 1.50, 1.68) y 0.00
 TEST PASS prop size HayBale(Clone)
-TEST INFO prop AppleBox(Clone) size (1.91, 1.91, 1.79) y 0.00
+TEST INFO prop AppleBox(Clone) size (1.50, 1.50, 1.41) y 0.00
 TEST PASS prop size AppleBox(Clone)
-TEST INFO prop CornPickup(Clone) size (1.20, 1.67, 1.20) y 0.01
+TEST INFO prop CornPickup(Clone) size (1.20, 1.61, 1.20) y 0.01
 TEST PASS prop size CornPickup(Clone)
-TEST INFO prop MegaphonePickup(Clone) size (1.27, 1.62, 1.58) y 0.01
+TEST INFO prop MegaphonePickup(Clone) size (1.27, 1.59, 1.58) y 0.01
 TEST PASS prop size MegaphonePickup(Clone)
 TEST INFO tex HayBale(Clone) MillHeap_tex
 TEST PASS prop textured HayBale(Clone)

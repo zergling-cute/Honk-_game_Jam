@@ -121,6 +121,13 @@ namespace Honk
                 comic.SetActive(false);
                 return;
             }
+            // 아무것도 누르지 않으면 정해진 시간마다 알아서 넘긴다.
+            if (comicStep > 0 && config.comicAutoTime > 0f &&
+                Time.unscaledTime - comicShownAt[comicStep - 1] >= config.comicAutoTime)
+            {
+                AdvanceComic();
+                return;
+            }
             for (int i = 0; i < comicStep; i++)
             {
                 float age = Time.unscaledTime - comicShownAt[i];

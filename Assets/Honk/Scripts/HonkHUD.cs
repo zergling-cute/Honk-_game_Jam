@@ -159,6 +159,7 @@ namespace Honk
                 slotIcons[i].color = new Color(1f, 1f, 1f, items.GetCharges((ItemType)i) == 0 ? 0.35f : 1f);
             }
             UpdateSlotGlows();
+            UpdateKeyHints();
         }
 
         void HandleState(GameState state)
@@ -603,6 +604,7 @@ namespace Honk
                 mask.raycastTarget = false;
                 slotGlows[i] = BuildSlotGlow(slot);
             }
+            BuildKeyHints(safeArea);
 
             // 시작 화면 (아무 곳이나 탭하면 시작)
             BuildTitle(root);

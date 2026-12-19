@@ -104,17 +104,17 @@ namespace Honk
 
         Obstacle appleBox;
 
-        // 기본 맵의 큰 장애물. 수레를 복제해 판정(점프 불가, 거위는 넘음)은 그대로 두고 모양만 사과 상자로 바꾼다.
-        // StyleCart가 수레 모양을 붙이기 전에 복제해야 한다.
+        // 기본 맵에서 수레 대신 나오는 사과 상자. 건초를 복제해 점프로 넘는 판정을 쓴다.
+        // StyleJumpObstacles가 건초에 밀더미를 붙이기 전에 복제해야 한다.
         void BuildAppleBox()
         {
             var box = Resources.Load<GameObject>("Maps/Scenery/AppleBoxScenery");
-            if (!box || !cart || !cart.visual) return;
-            appleBox = Instantiate(cart, cart.transform.parent);
+            if (!box || !hayBale || !hayBale.visual) return;
+            appleBox = Instantiate(hayBale, hayBale.transform.parent);
             appleBox.name = "AppleBox";
             foreach (Transform old in appleBox.visual) old.gameObject.SetActive(false);
             var crate = Instantiate(box, appleBox.visual, false);
-            crate.transform.localScale = box.transform.localScale * 0.75f; // 수레 높이(약 1.9), 레인 2.5 안
+            crate.transform.localScale = box.transform.localScale * 0.59f; // 밀더미 높이(1.5)
             foreach (var c in crate.GetComponentsInChildren<Collider>(true)) c.enabled = false;
         }
 

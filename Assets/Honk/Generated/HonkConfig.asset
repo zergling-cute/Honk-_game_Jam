@@ -25,6 +25,15 @@ MonoBehaviour:
   breakawayDelay: 5
   breakawayLead: 5.5
   sprintInterval: 3.5
+  protectTime: 15
+  protectEndDistance: 3
+  protectSpeedScale: 0.93
+  protectHits: 3
+  protectHitScale: 0.5
+  protectFleeDistance: 32
+  protectFleeLead: 14
+  protectFleeHeight: 3.5
+  comicAutoTime: 2
   sprintChance: 1
   sprintDuration: 1.35
   sprintLead: 10
