@@ -23,6 +23,13 @@ namespace Honk
             "megaphoneShout", "gooseSurprised", "gooseMock", "gooseEat", "gooseSprint", "netHit", "farmerHit", "farmerMud"
         };
 
+        // 소리별 음량 보정. 거위 이모티콘 소리는 20% 줄이고, 클릭·토글·농부 피격·만화 종이 소리는 처음보다 43% 키운다(10% 뒤에 30%).
+        static readonly Dictionary<string, float> Gain = new Dictionary<string, float>
+        {
+            { "gooseSurprised", 0.8f }, { "gooseMock", 0.8f }, { "gooseEat", 1.6f }, { "gooseSprint", 0.8f }, { "netHit", 0.8f },
+            { "buttonClick", 1.43f }, { "toggleSwitch", 1.43f }, { "farmerHit", 1.43f }, { "farmerMud", 1.43f }, { "comicPanel", 1.43f }
+        };
+
         static HonkAudio instance;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         readonly HashSet<Button> hooked = new HashSet<Button>();
@@ -86,7 +93,9 @@ namespace Honk
         {
             if (!SoundOn) return;
             var clip = Clip(name);
-            if (clip) sfx.PlayOneShot(clip, volume * Master * (EmojiSounds.Contains(name) ? EmojiScale : 1f));
+            if (!clip) return;
+            float gain = Gain.TryGetValue(name, out var scale) ? scale : 1f;
+            sfx.PlayOneShot(clip, volume * gain * Master * (EmojiSounds.Contains(name) ? EmojiScale : 1f));
         }
 
         void PlayLater(string name, float delay) =>

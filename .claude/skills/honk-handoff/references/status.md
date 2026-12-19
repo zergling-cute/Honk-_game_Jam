@@ -111,6 +111,14 @@ Unity `6000.3.9f1`, URP `17.3.0`, Input System `1.18.0`, uGUI. 아래 C# 파일�
 
 거리 50 이상이면 거위 질주 게이지가 차지 않는다(`sprintMaxDistance`). 옷장 캐릭터는 좌우로 끌어 돌려 본다(`HonkDragRotate`).
 
+## 사운드
+
+팀원 작업(5f97716). `Scripts/HonkAudio.cs`가 시작할 때 스스로 생겨 게임 상태·이벤트·버튼 이름을 보고 `Resources/Sounds`의 같은 이름 파일을 재생한다(맵별 음악, 발소리, 효과음). 설정의 소리·음악 스위치가 동작하며 재실행하면 켜짐으로 돌아간다. 진동은 모양만 있다.
+
+## 시작 연출과 설정창
+
+시작 → 로고 거위 꽥(`GameState.Intro`, `GameManager.ComicAt`에서 대기) → 3컷 만화 → 로딩. 메인 설정창 뒤는 실제 메인 화면을 `Resources/Shaders/HonkUIBlur.shader`로 흐리게 그린다.
+
 ## 조작 안내
 
 시작 달아나기 연출(`game.Escaping`) 동안 ←/A, →/D, ↑/SPACE 자판 그림이 나온다(`HonkHUD.KeyHints.cs`).

@@ -77,15 +77,16 @@ namespace Honk
             comic.SetActive(false);
         }
 
-        // 시작 버튼: 만화를 켰으면 만화부터, 아니면 바로 시작 연출.
+        // 시작 버튼: 로고 거위의 꽥 연출부터. 만화를 켰으면 연출 뒤에 만화를 보여 준다.
         void OnPlayPressed()
         {
             if (game.State != GameState.Ready || game.TitleSettingsOpen || wardrobe.activeSelf || comic.activeSelf) return;
-            if (!config.showComic)
-            {
-                game.BeginIntro();
-                return;
-            }
+            game.ComicPending = config.showComic;
+            game.BeginIntro();
+        }
+
+        void OpenComic()
+        {
             foreach (var cut in comicCuts) cut.gameObject.SetActive(false);
             comicStep = 0;
             comic.SetActive(true);
@@ -115,8 +116,12 @@ namespace Honk
 
         void UpdateComic()
         {
-            if (!comic.activeSelf) return;
-            if (game.State != GameState.Ready || game.TitleSettingsOpen)
+            if (!comic.activeSelf)
+            {
+                if (game.ComicPending && game.State == GameState.Intro && game.IntroTime >= GameManager.ComicAt) OpenComic();
+                return;
+            }
+            if (game.State != GameState.Intro || !game.ComicPending)
             {
                 comic.SetActive(false);
                 return;

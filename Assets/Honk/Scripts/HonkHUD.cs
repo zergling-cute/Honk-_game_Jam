@@ -711,8 +711,6 @@ namespace Honk
         {
             pauseButton.SetActive(game.IsPlaying);
             menu.SetActive(game.MenuOpen || game.TitleSettingsOpen);
-            // 메인 설정만 메인 화면 그림을 깔고, 인게임에서는 멈춘 게임이 어둡게 비쳐 보이게 한다.
-            settingsArt.GetComponent<RawImage>().enabled = !game.MenuOpen;
             // 인게임은 창(y 424)부터 버튼 아래(y 1102)까지가 화면 위아래 여백이 같도록 올린다. (720x1280 기준)
             float lift = game.MenuOpen ? (424f + 1102f - 1280f) * 0.5f / 1280f : 0f;
             settingsContent.anchorMin = new Vector2(0f, lift);
@@ -1222,6 +1220,8 @@ namespace Honk
         void BuildSettings(RectTransform panel)
         {
             settingsArt = Picture("TitleSettings", panel, "Settings", 9f / 16f, 1f).rectTransform;
+            // 배경 그림은 쓰지 않는다. 뒤의 실제 화면(메인은 흐리게, 인게임은 어둡게)이 비쳐 보인다.
+            settingsArt.GetComponent<RawImage>().enabled = false;
             var frame = NewRect("SettingsFrame", settingsArt);
             Region(frame, 0.15f, 0.35f, 0.70f, 0.42f);
             AddImage(frame, Color.clear, null, false);
@@ -1291,12 +1291,25 @@ namespace Honk
             HitArea(settingsArt, name, 0.217f, (centerY - 58f) / 1280f, 0.565f, 0.091f,
                 () => off.gameObject.SetActive(!off.gameObject.activeSelf));
         }
+        Material titleBlur;
+        bool titleBlurred;
+
+        // 설정창이 열리면 메인 화면의 그림들을 그대로 흐리게 그린다.
+        void BlurTitle(bool blur)
+        {
+            if (blur == titleBlurred) return;
+            titleBlurred = blur;
+            if (!titleBlur) titleBlur = new Material(Resources.Load<Shader>("Shaders/HonkUIBlur"));
+            titleBlur.SetFloat("_Radius", Screen.height / 1920f * 14f);
+            foreach (var graphic in titleArt.GetComponentsInChildren<Graphic>(true)) graphic.material = blur ? titleBlur : null;
+        }
+
         void UpdateTitle()
         {
-            titleArt.gameObject.SetActive(!game.TitleSettingsOpen);
+            BlurTitle(game.TitleSettingsOpen);
             AnimateRunners();
             float t = game.IntroTime;
-            titleFade.blocksRaycasts = game.State == GameState.Ready;
+            titleFade.blocksRaycasts = game.State == GameState.Ready || comic.activeSelf;
             titleFade.alpha = 1f - Mathf.SmoothStep(0, 1, (t - (GameManager.IntroDuration - 0.25f)) / 0.25f);
             UpdateLoading(t);
             float voice = t - GameManager.HonkAt;

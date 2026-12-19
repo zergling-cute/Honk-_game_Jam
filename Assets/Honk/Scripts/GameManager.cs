@@ -24,6 +24,9 @@ namespace Honk
         public const float LoadingDuration = 1.4f;
         public const float IntroDuration = LoadingStart + LoadingDuration;
         public float IntroTime { get; private set; }
+        // 꽥 연출 뒤 만화를 보는 동안에는 로딩 직전(ComicAt)에서 기다린다.
+        public const float ComicAt = LoadingStart - 0.25f;
+        public bool ComicPending { get; set; }
         AudioSource introAudio;
 
         public float Elapsed { get; private set; }
@@ -116,6 +119,7 @@ namespace Honk
             {
                 float previous = IntroTime;
                 IntroTime += Time.unscaledDeltaTime;
+                if (ComicPending) IntroTime = Mathf.Min(IntroTime, ComicAt);
                 if (previous < HonkAt && IntroTime >= HonkAt && config.introHonk)
                 {
                     if (!introAudio) introAudio = gameObject.AddComponent<AudioSource>();
@@ -134,6 +138,7 @@ namespace Honk
             if (Frozen) Unfreeze();
             TitleSettingsOpen = false;
             IntroTime = 0f;
+            ComicPending = false;
             if (introAudio) introAudio.Stop();
             farmer.ResetFarmer();
             track.ResetTrack();
@@ -153,9 +158,10 @@ namespace Honk
             if (State == GameState.Ready && !TitleSettingsOpen) SetState(GameState.Intro);
         }
 
-        /// <summary>만화를 본 뒤에는 꽥 연출을 건너뛰고 로딩부터 시작한다.</summary>
+        /// <summary>만화가 끝나면(또는 건너뛰면) 로딩부터 이어 간다.</summary>
         public void BeginLoading()
         {
+            ComicPending = false;
             BeginIntro();
             if (State == GameState.Intro) IntroTime = LoadingStart;
         }
@@ -177,6 +183,7 @@ namespace Honk
         public void StartRun()
         {
             if (State != GameState.Ready && State != GameState.Intro) return;
+            ComicPending = false;
             getawayTime = 0f;
             if (config.getawayDuration > 0f)
             {

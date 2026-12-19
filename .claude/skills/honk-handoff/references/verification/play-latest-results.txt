@@ -9,7 +9,7 @@ TEST PASS start aligned 263.5511 263.5511 376.4489 376.4489
 TEST PASS start above small buttons
 TEST PASS honking
 TEST PASS loading shows
-TEST PASS loading fills 355.4749 754
+TEST PASS loading fills 356.3636 754
 TEST KEY True True False False Playing True
 TEST PASS start button starts
 TEST PASS grass alternates Grass2,Grass1,Grass2,Grass1,Grass2,Grass1,Grass2,Grass1
@@ -140,10 +140,10 @@ TEST PASS old goose hidden
 TEST PASS wing beats + fold 114.9682
 TEST PASS run stays in place 0
 TEST PASS jump 2.899695
-TEST MESH z -0.3003693 -0.3000717 bounds -0.339756 -0.339756 root mixamorig:Hips anim (0.00, 0.00, -0.60)
-TEST PASS mesh stays in place 0.0002975464
-TEST VIEW baked z -1.127949 0.6648674 bounds z -1.429131 0.8666077 visual 54.06323 root 54.06323 visualrot (0.00, 0.00, 353.55)
-TEST VIEW baked z -0.9605064 0.8106956 bounds z -1.25938 0.9743004 visual 54.56153 root 54.56153 visualrot (0.00, 0.00, 0.03)
+TEST MESH z -0.2628326 -0.2625427 bounds -0.3101883 -0.3101883 root mixamorig:Hips anim (0.00, 0.00, -0.60)
+TEST PASS mesh stays in place 0.000289917
+TEST VIEW baked z -0.1900253 1.548199 bounds z -0.4309616 1.790215 visual 54.06323 root 54.06323 visualrot (0.00, 0.00, 1.83)
+TEST VIEW baked z 0.006652832 1.693806 bounds z -0.2899132 1.937054 visual 54.56153 root 54.56153 visualrot (0.00, 0.00, 6.64)
 TEST PASS wing steady while paused 0
 TEST PASS speed 5.75
 TEST PASS speed 22
@@ -162,8 +162,10 @@ TEST PASS settings
 TEST PASS all on, no slider
 TEST PASS sound off
 TEST PASS music off
+TEST PASS music muted by switch 0
+TEST PASS effects muted by switch
 TEST PASS vibration off
-TEST PASS title settings backdrop
+TEST PASS real title blurred behind settings
 TEST PASS close
 TEST PASS tap intro
 TEST PASS main to pause
@@ -176,9 +178,9 @@ TEST PASS pause to main
 TEST PASS settings retained
 TEST PASS settings block start
 TEST PASS gauge has no inner bar
-TEST PASS both runners surge 81.12781 81.94006
+TEST PASS both runners surge 87.80042 77.96356
 TEST PASS wind while closing
-TEST PASS gap follows distance 108.943 399.6172
+TEST PASS gap follows distance 149.6109 388.6107
 TEST PASS net miss taunts 1
 TEST PASS taunt ends
 TEST PASS megaphone no taunt
@@ -214,26 +216,64 @@ TEST PASS rudolph applied
 TEST PASS skin wraps to default
 TEST PASS santa applied
 TEST PASS map ground Sand Sand
-TEST INFO map0 trees 27 barns 4 boxes 10 tree AppleTreeScenery (8.35, 7.46, 6.52) y 0.00 barn (1.14, 0.97, 1.26) y -497.24 box (1.76, 1.38, 1.71) y 0.00 snow False
+TEST INFO map0 trees 26 barns 4 boxes 17 tree AppleTreeScenery (0.65, 0.74, 0.65) y -499.04 barn (1.14, 0.97, 1.26) y -497.24 box (0.13, 0.15, 0.16) y -499.87 snow False
 TEST PASS scenery placed 0
 TEST PASS road edge 0
 TEST PASS map run starts 0
 TEST PASS map ground Autumn_ground Autumn_ground
-TEST INFO map1 trees 29 barns 4 boxes 17 tree AppleTreeScenery (8.91, 8.48, 6.27) y 0.00 barn (1.14, 0.97, 1.26) y -497.06 box (1.31, 1.24, 1.24) y 0.00 snow False
+TEST INFO map1 trees 28 barns 4 boxes 19 tree AppleTreeScenery (0.66, 0.75, 0.68) y -498.69 barn (1.14, 0.97, 1.26) y -497.14 box (0.13, 0.14, 0.16) y -499.08 snow False
 TEST PASS scenery placed 1
 TEST PASS road edge 1
 TEST PASS map run starts 1
 TEST PASS map ground Christmas_ground Christmas_ground
-TEST INFO map2 trees 32 barns 4 boxes 22 tree AppleTree_ChristmasScenery (0.49, 0.81, 0.71) y -498.05 barn (1.14, 0.97, 1.26) y -497.06 box (0.12, 0.14, 0.14) y -498.12 snow True
+TEST INFO map2 trees 34 barns 4 boxes 17 tree AppleTree_ChristmasScenery (0.56, 0.81, 0.77) y -498.80 barn (14.29, 7.50, 13.93) y 0.00 box (0.10, 0.14, 0.14) y -498.06 snow True
 TEST PASS scenery placed 2
 TEST PASS road edge 2
 TEST PASS map run starts 2
 TEST PASS map wraps to default
-TEST PASS drag turns preview 33.2939 285.2939
+TEST PASS drag turns preview 334.4659 226.4659
 TEST PASS preview stays where dragged
 TEST PASS preview receives pointer Preview
-TEST PASS new tab swings again 54.91866 54.95726
+TEST PASS new tab swings again -54.64935 305.4499
 TEST PASS wardrobe closes
+TEST PASS clip bgmPlay
+TEST PASS clip bgmPlayAutumn
+TEST PASS clip bgmPlayChristmas
+TEST PASS clip bgmTitle
+TEST PASS clip buttonClick
+TEST PASS clip catchReady
+TEST PASS clip comicPanel
+TEST PASS clip cornThrow
+TEST PASS clip countdownTick
+TEST PASS clip farmerCheer
+TEST PASS clip farmerFall
+TEST PASS clip farmerFeathers
+TEST PASS clip farmerHit
+TEST PASS clip farmerJump
+TEST PASS clip farmerMud
+TEST PASS clip footsteps
+TEST PASS clip gameClear
+TEST PASS clip gameOver
+TEST PASS clip gooseEat
+TEST PASS clip gooseFlap
+TEST PASS clip gooseHonk
+TEST PASS clip gooseMock
+TEST PASS clip gooseSprint
+TEST PASS clip gooseSurprised
+TEST PASS clip itemBlocked
+TEST PASS clip itemPickup
+TEST PASS clip megaphoneShout
+TEST PASS clip netHit
+TEST PASS clip netMiss
+TEST PASS clip netThrow
+TEST PASS clip resultPopup
+TEST PASS clip skinChange
+TEST PASS clip toggleSwitch
+TEST PASS title music bgmTitle 0.4125
+TEST PASS map music 0 bgmPlay
+TEST PASS map music 1 bgmPlayAutumn
+TEST PASS map music 2 bgmPlayChristmas
+TEST PASS footsteps
 TEST PASS menu runners move
 TEST PASS map 0 obstacles
 TEST PASS map 1 obstacles
@@ -245,9 +285,9 @@ TEST INFO prop HayBale(Clone) size (2.03, 1.50, 1.68) y 0.00
 TEST PASS prop size HayBale(Clone)
 TEST INFO prop AppleBox(Clone) size (1.50, 1.50, 1.41) y 0.00
 TEST PASS prop size AppleBox(Clone)
-TEST INFO prop CornPickup(Clone) size (1.20, 1.89, 1.20) y 0.01
+TEST INFO prop CornPickup(Clone) size (1.20, 1.80, 1.20) y 0.01
 TEST PASS prop size CornPickup(Clone)
-TEST INFO prop MegaphonePickup(Clone) size (1.27, 1.61, 1.58) y 0.01
+TEST INFO prop MegaphonePickup(Clone) size (1.27, 1.67, 1.58) y 0.01
 TEST PASS prop size MegaphonePickup(Clone)
 TEST INFO tex HayBale(Clone) MillHeap_tex
 TEST PASS prop textured HayBale(Clone)
@@ -264,6 +304,7 @@ TEST PASS prop textured LettuceField
 TEST PASS model fence
 TEST INFO houses 2 fields 6
 TEST PASS new scenery placed
+TEST PASS honk before comic
 TEST PASS comic first cut
 TEST PASS comic three cuts
 TEST PASS comic leads to loading Intro
