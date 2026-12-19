@@ -349,8 +349,8 @@ namespace Honk
                 int step = side;
                 var arrow = ArtButton(side < 0 ? "Previous" : "Next", panel, "Wardrobe/arrowButton", () => StepSkin(step));
                 var rect = (RectTransform)arrow.transform;
-                Region(rect, (360f + side * 232f - 48f) / 720f, 584f / 1280f, 96f / 720f, 96f / 1280f);
-                if (side < 0) rect.localRotation = Quaternion.Euler(0f, 0f, 180f);
+                Region(rect, (360f + side * 208f - 41f) / 720f, 591f / 1280f, 82f / 720f, 82f / 1280f);
+                if (side < 0) rect.localScale = new Vector3(-1f, 1f, 1f); // 오른쪽 버튼의 좌우 거울상 (빛은 위에서)
             }
 
             var index = NewRect("Index", panel);
@@ -441,6 +441,8 @@ namespace Honk
                 FarmerModel.Attach(previewHolder.transform);
                 // 게임에서는 크게 쓰지만 미리보기 창에는 다 들어오게 줄인다.
                 previewHolder.transform.localScale = Vector3.one * (3.35f / FarmerModel.Scale);
+                // 산타 모자까지 보이게 아래로 내린다.
+                previewHolder.transform.localPosition = new Vector3(0f, -0.45f, 0f);
             }
             HonkSkins.Apply(previewHolder.transform, goose);
         }
